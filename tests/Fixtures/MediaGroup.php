@@ -7,7 +7,7 @@ namespace EugeneErg\AssertHttp\Tests\Fixtures;
 use EugeneErg\Assert\Attributes as A;
 use EugeneErg\AssertHttp\Attributes\Decoded;
 use EugeneErg\AssertHttp\Attributes\Resolved;
-use EugeneErg\AssertHttp\Decoders\Json;
+use EugeneErg\AssertHttp\Formats\Json;
 use EugeneErg\AssertHttp\Resolvers\Attachments;
 
 /**

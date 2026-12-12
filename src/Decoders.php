@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace EugeneErg\AssertHttp;
 
-use EugeneErg\AssertHttp\Decoders\Form;
-use EugeneErg\AssertHttp\Decoders\Json;
+use EugeneErg\AssertHttp\Formats\Form;
+use EugeneErg\AssertHttp\Formats\Json;
 
 /**
  * The decoders of bodies by media type: JSON (and every "+json") and forms; add your own with with().

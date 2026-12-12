@@ -1,6 +1,6 @@
 # eugene-erg/assert-http
 
-The fields of a class read from an HTTP request by [eugene-erg/assert](https://github.com/EugeneErg/Assert): from the path, the query, the headers, the cookies and the body, in the styles of OpenAPI, checked by the attributes of the class and built into an object. No framework is needed: a request of Symfony or Laravel, one of PSR-7, or the parts of any other.
+The fields of a class read from an HTTP request by [eugene-erg/assert](https://github.com/EugeneErg/Assert): from the path, the query, the headers, the cookies and the body, in the styles of OpenAPI, checked by the attributes of the class and built into an object. And back: the same class written as a request to an API you call, or as your response. No framework is needed: Symfony or Laravel, PSR-7, Symfony HttpClient, or the parts of any other.
 
 ```bash
 composer require eugene-erg/assert-http
@@ -11,6 +11,7 @@ composer require eugene-erg/assert-http
 ```php
 use EugeneErg\Assert\Attributes as A;
 use EugeneErg\AssertHttp\Attributes\{Cookie, Header, Path, Query};
+use EugeneErg\AssertHttp\{Input, Output};
 
 final readonly class ShowOrders
 {
@@ -73,15 +74,44 @@ A list or an object is written as OpenAPI writes it; the style and `explode` tak
 
 A field is an object when its type is a class of yours, or an array in the deepObject style; a list when it is an array; one value otherwise. The query is read as it was sent, so a name repeated keeps every value.
 
+## Writing a request or a response
+
+The same attributes write an object: each field where it goes, in its style, a null left out.
+
+```php
+$output = Output::of(new ShowOrders(customer: 7, requestId: $id, page: 2, tags: ['a', 'b']));
+
+$output->uri('/customers/{customer}/orders');   // /customers/7/orders?page=2&tags=a&tags=b
+$output->headers();                              // X-Request-Id, Content-Type, Cookie
+$output->content();                              // the body in JSON
+
+// an API you call
+$client->request('GET', $base . $output->uri('/customers/{customer}/orders'), $output->options());   // Symfony HttpClient
+$request = $output->request($factory, $factory, 'GET', 'https://api.test/customers/{customer}/orders');   // PSR-17
+
+// your response
+return Output::of($order)->toSymfony(201);                     // Symfony or Laravel
+return Output::of($order)->response($factory, $factory, 201);  // PSR-7
+```
+
+The body is JSON by default; give another encoder: `new Form()`, `new Multipart()` (with the files), `new Text()`, or your own `Encoder`. The answer of the API is read and checked as a request is:
+
+```php
+$answer = Input::ofClient($response)->hydrate(Customer::class);        // Symfony HttpClient, whatever the status
+$answer = Input::ofPsrResponse($response)->hydrate(Customer::class);   // PSR-7
+```
+
 ## Bodies and formats of your own
 
 `Input::of()` and `Input::ofPsr()` decode the body by its `Content-Type`: JSON (and every `+json`), forms (`application/x-www-form-urlencoded`, `multipart/form-data` with their files), and the text itself for any other. A format of your own is a `Decoder`:
 
 ```php
-final class Csv implements Decoder
+final class Csv implements Decoder, Encoder
 {
     public function decode(string $text): array { return str_getcsv($text); }
     public function textual(): bool { return true; }   // strings that stand for other types
+    public function encode(mixed $data): string { return implode(',', $data); }
+    public function type(): string { return 'text/csv'; }
 }
 
 $input = Input::of($request, decoders: (new Decoders())->with('text/csv', new Csv()));
@@ -106,7 +136,7 @@ final readonly class MediaGroup
 }
 ```
 
-`Decoded` takes any `Decoder`, `Resolved` any `Resolver`.
+`Decoded` takes any `Decoder`, `Resolved` any `Resolver`. Back, `Output::of($group)` writes `media` in JSON with `attach://media_0_media` in place of each file and the files beside it, for `new Multipart()` to send.
 
 ## Files
 
@@ -114,4 +144,4 @@ A file of a form is an `SplFileInfo` (an uploaded file of Symfony or Laravel) or
 
 ## Requirements
 
-PHP 8.3+, eugene-erg/assert 0.18+. symfony/http-foundation for `Input::of()`, psr/http-message for `Input::ofPsr()`.
+PHP 8.3+, eugene-erg/assert 0.18.1+. symfony/http-foundation for `Input::of()` and `toSymfony()`, psr/http-message for PSR-7, psr/http-factory for `request()` and `response()`, symfony/http-client-contracts for `Input::ofClient()`.

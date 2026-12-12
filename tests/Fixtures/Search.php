@@ -84,6 +84,10 @@ final class Search
     #[A\From(7)]
     public ?string $seven = null;
 
+    #[Query]
+    #[A\From(8)]
+    public ?int $eight = null;
+
     #[Query(explode: false)]
     public ?Range $box = null;
 

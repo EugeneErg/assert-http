@@ -30,7 +30,7 @@ use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Attributes\Path;
 use EugeneErg\AssertHttp\Attributes\Query;
 use EugeneErg\AssertHttp\Attributes\Resolved;
-use EugeneErg\AssertHttp\Decoders\Json;
+use EugeneErg\AssertHttp\Formats\Json;
 use EugeneErg\AssertHttp\Fields;
 use EugeneErg\AssertHttp\Parameters;
 use EugeneErg\AssertHttp\Places;

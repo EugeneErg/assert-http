@@ -18,6 +18,8 @@ use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use EugeneErg\AssertHttp\Parameters;
 use Closure;
+use SplFileInfo;
+use EugeneErg\AssertHttp\Files;
 
 /**
  * @internal
@@ -30,6 +32,7 @@ use Closure;
 #[CoversClass(Attachments::class)]
 #[UsesClass(Input::class)]
 #[UsesClass(Parameters::class)]
+#[UsesClass(Files::class)]
 final class AttributesTest extends TestCase
 {
     /**
@@ -79,5 +82,18 @@ final class AttributesTest extends TestCase
             (new Attachments())->resolve([['a' => 'attach://photo', 'b' => 'attach://part', 'c' => 'attach://none', 'd' => 5, 'e' => 'photo'], 'attach://photo'], $input),
         );
         self::assertSame('attach://photo', (new Attachments())->resolve('attach://photo', new Input(body: 'text')));
+    }
+
+    public function testAttachmentsBack(): void
+    {
+        $file = new SplFileInfo(__FILE__);
+        $other = new SplFileInfo(__DIR__);
+
+        self::assertSame(
+            [[['a' => 'attach://media_0_a', 'b' => 'text', 'c' => [5, 'attach://media_0_c_1']]], ['media_0_a' => $file, 'media_0_c_1' => $other]],
+            (new Attachments())->refer([['a' => $file, 'b' => 'text', 'c' => [5, $other]]], 'media'),
+        );
+        self::assertSame(['attach://photo', ['photo' => $file]], (new Attachments())->refer($file, 'photo'));
+        self::assertSame(['text', []], (new Attachments())->refer('text', 'photo'));
     }
 }
