@@ -109,6 +109,24 @@ final class Fields
     }
 
     /**
+     * The class the elements of a list are built of, as its #[Each] names it; null for elements of no class.
+     *
+     * @return null|class-string
+     */
+    public static function elementClass(ReflectionParameter|ReflectionProperty $member): ?string
+    {
+        foreach ($member->getAttributes(Each::class) as $attribute) {
+            foreach ($attribute->newInstance()->rules as $rule) {
+                if (\is_string($rule) && self::buildable($rule)) {
+                    return $rule;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The names of the types of a member, "null" aside; empty when it takes anything.
      *
      * @return list<string>

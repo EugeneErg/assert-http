@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace EugeneErg\AssertHttp;
 
+use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Attributes\Style;
+use LogicException;
+use ReflectionParameter;
+use ReflectionProperty;
 
 /**
  * Parameters read in the styles of OpenAPI: a scalar, a list or an object (a map of names to values) from the
@@ -19,6 +23,39 @@ final class Parameters
     public const int LIST = 1;
 
     public const int MAP = 2;
+
+    /**
+     * Whether a field is a list, an object (a class of its own, or any array in the deepObject style) or one value,
+     * with its style: a style OpenAPI does not give to such a value is refused, as a list of objects in a query.
+     *
+     * @return self::*
+     *
+     * @throws LogicException a style that cannot write the value of the field
+     */
+    public static function shape(ReflectionParameter|ReflectionProperty $member, Location $location): int
+    {
+        $names = Fields::names($member->getType());
+        $shape = match (true) {
+            array_filter($names, Fields::buildable(...)) !== [] => self::MAP,
+            array_intersect($names, ['array', 'iterable']) === [] => self::SCALAR,
+            default => $location->style === Style::DeepObject ? self::MAP : self::LIST,
+        };
+        $field = \sprintf('%s::$%s', $member->getDeclaringClass()?->name, $member->getName());
+
+        if ($location->style === Style::DeepObject && $shape !== self::MAP) {
+            throw new LogicException(\sprintf('%s is no object: the style deepObject writes an object.', $field));
+        }
+
+        if (($location->style === Style::SpaceDelimited || $location->style === Style::PipeDelimited) && ($shape === self::SCALAR || $location->explode)) {
+            throw new LogicException(\sprintf('%s: the style %s writes a list or an object in one value, not exploded.', $field, $location->style->value));
+        }
+
+        if ($shape === self::LIST && Fields::elementClass($member) !== null) {
+            throw new LogicException(\sprintf('%s is a list of objects: a parameter cannot write one; send it in the body.', $field));
+        }
+
+        return $shape;
+    }
 
     /**
      * A parameter of a query string; null when it is not there.

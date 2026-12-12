@@ -64,11 +64,6 @@ final class Search
     #[A\Each(new A\Type('int|null'))]
     public ?array $ids = null;
 
-    /** @var null|list<Range> */
-    #[Query]
-    #[A\Each(Range::class)]
-    public ?array $ranges = null;
-
     /** @var null|list<string> */
     #[Query]
     public ?array $plain = null;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\AssertHttp\Attributes;
 
 use Attribute;
+use LogicException;
 use Override;
 
 /**
@@ -13,6 +14,9 @@ use Override;
 #[Attribute(Attribute::TARGET_PROPERTY | Attribute::TARGET_PARAMETER)]
 final readonly class Header extends Location
 {
+    /**
+     * @throws LogicException a style this part of a request does not take
+     */
     public function __construct(?string $name = null, Style $style = Style::Simple, ?bool $explode = null)
     {
         parent::__construct($name, $style, $explode);
@@ -22,5 +26,11 @@ final readonly class Header extends Location
     public function in(): string
     {
         return 'header';
+    }
+
+    #[Override]
+    protected static function styles(): array
+    {
+        return [Style::Simple];
     }
 }

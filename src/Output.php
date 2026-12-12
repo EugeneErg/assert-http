@@ -70,6 +70,8 @@ final readonly class Output
                 }
 
                 $name = $location->name ?? (string) $key;
+                // a style that cannot write the field is refused here as it is when read
+                Parameters::shape($member, $location);
 
                 match (true) {
                     $location instanceof Path => $path[$name] = Writing::segment($name, $location->style, $location->explode, $value),

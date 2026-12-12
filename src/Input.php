@@ -15,6 +15,7 @@ use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Attributes\Path;
 use EugeneErg\AssertHttp\Attributes\Query;
 use EugeneErg\AssertHttp\Attributes\Resolved;
+use EugeneErg\AssertHttp\Problems\Problem;
 use ReflectionAttribute;
 use ReflectionParameter;
 use ReflectionProperty;
@@ -71,8 +72,9 @@ final readonly class Input
      * @template T of object
      * @template E of Throwable = ValidationException
      *
-     * @param class-string<T>                                     $class
-     * @param null|(Closure(non-empty-list<Violation>): E)|string $message what Assert::hydrate() takes
+     * @param class-string<T>                                              $class
+     * @param null|(Closure(non-empty-list<Violation>, Problem): E)|string $message what Assert::hydrate() takes; a closure
+     *                                                                              is given the Problem of the violations too
      *
      * @return T
      *
@@ -87,7 +89,9 @@ final readonly class Input
         return Assert::hydrate($class, $data, static function (array $violations) use ($places, $message): Throwable {
             $located = Places::locate($violations, $places);
 
-            return $message instanceof Closure ? $message($located) : new ValidationException($located, $message);
+            return $message instanceof Closure
+                ? $message($located, Problem::invalid(Places::errors($violations, $located, $places)))
+                : new ValidationException($located, $message);
         });
     }
 
@@ -108,8 +112,8 @@ final readonly class Input
     /**
      * @param class-string $class
      *
-     * @return array{array<array-key, mixed>, array<array-key, list<string>>} the data, and where each key of them
-     *                                                                        was, when not in the body
+     * @return array{array<array-key, mixed>, array<array-key, non-empty-list<string>>} the data, and where each key of them
+     *                                                                                  was, when not in the body
      *
      * @throws UnreadableInput
      */
@@ -126,7 +130,7 @@ final readonly class Input
             if ($location !== null) {
                 $name = $location->name ?? (string) $key;
                 $places[$key] = [$location->in(), $name];
-                $value = $this->parameter($location, $name, self::shape($member, $location));
+                $value = $this->parameter($location, $name, Parameters::shape($member, $location));
             } elseif (self::attribute($member, Body::class) !== null) {
                 $places[$key] = ['body'];
                 $value = $this->body;
@@ -192,28 +196,6 @@ final readonly class Input
         $values = $this->headers[strtolower($name)] ?? null;
 
         return $values === null ? null : implode(',', array_map(trim(...), $values));
-    }
-
-    /**
-     * Whether the field is a list, an object (a class of its own, or any array in the deepObject style) or one value.
-     *
-     * @return Parameters::*
-     */
-    private static function shape(ReflectionParameter|ReflectionProperty $member, Location $location): int
-    {
-        $names = Fields::names($member->getType());
-
-        foreach ($names as $name) {
-            if (Fields::buildable($name)) {
-                return Parameters::MAP;
-            }
-        }
-
-        if (array_intersect($names, ['array', 'iterable']) === []) {
-            return Parameters::SCALAR;
-        }
-
-        return $location->style === Attributes\Style::DeepObject ? Parameters::MAP : Parameters::LIST;
     }
 
     /**

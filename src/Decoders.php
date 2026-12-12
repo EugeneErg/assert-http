@@ -29,6 +29,16 @@ final readonly class Decoders
     }
 
     /**
+     * The media types a body is decoded from: what an operation of the document consumes.
+     *
+     * @return list<string>
+     */
+    public function types(): array
+    {
+        return array_keys($this->decoders);
+    }
+
+    /**
      * The decoder of a Content-Type ("application/problem+json; charset=utf-8"); null when none reads it.
      */
     public function of(string $contentType): ?Decoder
