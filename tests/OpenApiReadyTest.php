@@ -36,6 +36,7 @@ use EugeneErg\AssertHttp\Writing;
 use EugeneErg\AssertHttp\UnreadableInput;
 use EugeneErg\Assert\ValidationException;
 use EugeneErg\Assert\Assert;
+use EugeneErg\AssertHttp\Attributes\OmitNulls;
 
 /**
  * What the document of OpenAPI needs to be true: the styles it allows, the body of a problem, the responses.
@@ -45,6 +46,7 @@ use EugeneErg\Assert\Assert;
 #[CoversClass(Problem::class)]
 #[CoversClass(Error::class)]
 #[CoversClass(Responds::class)]
+#[CoversClass(OmitNulls::class)]
 #[CoversClass(Places::class)]
 #[CoversClass(Parameters::class)]
 #[CoversClass(Location::class)]
@@ -105,7 +107,7 @@ final class OpenApiReadyTest extends TestCase
      */
     public function testACookieOfTheStyleOfCookies(): void
     {
-        self::assertSame(['x', 'y'], (new Input(cookies: ['flags' => 'x,y']))->data(Fixtures\CookieList::class)['flags'] ?? null);
+        self::assertSame(['flags' => ['x', 'y'], 'flag' => 'z'], (new Input(cookies: ['flags' => 'x,y', 'flag' => 'z']))->data(Fixtures\CookieList::class));
         self::assertFalse((new Cookie(style: Style::Cookie))->explode);
     }
 
@@ -195,11 +197,11 @@ final class OpenApiReadyTest extends TestCase
     public function testAProblemWritten(): void
     {
         self::assertSame(
-            ['title' => 'Bad Request', 'status' => 400, 'type' => 'about:blank', 'detail' => 'Not JSON', 'instance' => null, 'errors' => null],
+            ['title' => 'Bad Request', 'status' => 400, 'type' => 'about:blank', 'detail' => 'Not JSON'],
             Output::of(Problem::unreadable('Not JSON'))->body,
         );
         self::assertSame(
-            ['title' => 'Unprocessable Content', 'status' => 422, 'type' => 'about:blank', 'detail' => 'The request breaks the rules of its fields.', 'instance' => null, 'errors' => [['in' => 'query', 'pointer' => '/page', 'code' => 'positive', 'detail' => 'd']]],
+            ['title' => 'Unprocessable Content', 'status' => 422, 'type' => 'about:blank', 'detail' => 'The request breaks the rules of its fields.', 'errors' => [['in' => 'query', 'pointer' => '/page', 'code' => 'positive', 'detail' => 'd']]],
             Output::of(Problem::invalid([new Error('query', '/page', 'positive', 'd')]))->body,
         );
     }
@@ -236,9 +238,23 @@ final class OpenApiReadyTest extends TestCase
         yield 'no such class' => ['Nowhere\Thing', 200, 'There is no class Nowhere\Thing to respond with.'];
     }
 
-    public function testRespondsByDefault(): void
+    public function testRespondsNamesSomething(): void
     {
-        self::assertSame([null, 200], [(new Responds())->class, (new Responds())->status]);
+        self::assertSame([Order::class, 200], [(new Responds(Order::class))->class, (new Responds(Order::class))->status]);
+
+        $this->expectExceptionObject(new LogicException('A response names the class of its body, or its status: #[Responds(status: 204)].'));
+
+        new Responds();
+    }
+
+    /**
+     * @throws UnreadableInput
+     */
+    public function testACookieListExploded(): void
+    {
+        $this->expectExceptionObject(new LogicException(Fixtures\CookieExploded::class . '::$flags: a cookie holds a list or an object in one value, not exploded.'));
+
+        (new Input())->data(Fixtures\CookieExploded::class);
     }
 
     public function testTheTypesOfDecoders(): void

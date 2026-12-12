@@ -18,15 +18,24 @@ use LogicException;
 #[Attribute(Attribute::TARGET_METHOD | Attribute::IS_REPEATABLE)]
 final readonly class Responds
 {
+    public int $status;
+
     /**
      * @param null|class-string $class
+     * @param null|int          $status 200 for a class, and to be given for a response without a body
      *
-     * @throws LogicException a status no response has, a class there is not
+     * @throws LogicException a status no response has, a class there is not, neither a class nor a status
      */
     public function __construct(
         public ?string $class = null,
-        public int $status = 200,
+        ?int $status = null,
     ) {
+        if ($class === null && $status === null) {
+            throw new LogicException('A response names the class of its body, or its status: #[Responds(status: 204)].');
+        }
+
+        $status ??= 200;
+
         if ($status < 100 || $status > 599) {
             throw new LogicException(\sprintf('%d is not a status of a response.', $status));
         }
@@ -34,5 +43,7 @@ final readonly class Responds
         if ($class !== null && !class_exists($class)) {
             throw new LogicException(\sprintf('There is no class %s to respond with.', $class));
         }
+
+        $this->status = $status;
     }
 }

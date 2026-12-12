@@ -21,6 +21,9 @@ enum Style: string
     case PipeDelimited = 'pipeDelimited';
     case DeepObject = 'deepObject';
 
-    /** A cookie as the Cookie header writes several (OpenAPI 3.2): "id=3,4,5" read as "3,4,5". */
+    /**
+     * A cookie as the Cookie header writes it (OpenAPI 3.2): "id=3,4,5", not percent-encoded. A cookie of the form
+     * style is read and written the same way, which for a plain value is what form means too.
+     */
     case Cookie = 'cookie';
 }

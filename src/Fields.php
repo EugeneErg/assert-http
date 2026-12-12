@@ -20,9 +20,8 @@ use EugeneErg\Assert\Attributes\Constraint;
 
 /**
  * The fields of a class as Assert::hydrate() reads them, and the strings of a request made the types of the fields:
- * "5" an int, "true" a bool, "" null where null is taken.
- *
- * @internal
+ * "5" an int, "true" a bool, "" null where null is taken. of() is for others to name the fields as Input does
+ * (the bridge to OpenAPI); the rest is the package's own.
  */
 final class Fields
 {
@@ -81,6 +80,8 @@ final class Fields
     /**
      * A value of the request in the type of the member: strings to the scalars it takes, an array to the fields
      * of its class or to the elements its #[Each] names.
+     *
+     * @internal
      */
     public static function typed(mixed $value, ReflectionParameter|ReflectionProperty $member): mixed
     {
@@ -112,6 +113,8 @@ final class Fields
      * The class the elements of a list are built of, as its #[Each] names it; null for elements of no class.
      *
      * @return null|class-string
+     *
+     * @internal
      */
     public static function elementClass(ReflectionParameter|ReflectionProperty $member): ?string
     {
@@ -130,6 +133,8 @@ final class Fields
      * The names of the types of a member, "null" aside; empty when it takes anything.
      *
      * @return list<string>
+     *
+     * @internal
      */
     public static function names(?ReflectionType $type): array
     {
@@ -153,6 +158,8 @@ final class Fields
      * A class of yours that hydrate() builds from an array, not a date or an enum.
      *
      * @phpstan-assert-if-true class-string $name
+     *
+     * @internal
      */
     public static function buildable(string $name): bool
     {

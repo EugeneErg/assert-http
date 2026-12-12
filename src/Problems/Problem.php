@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace EugeneErg\AssertHttp\Problems;
 
 use EugeneErg\Assert\Attributes as A;
+use EugeneErg\AssertHttp\Attributes\OmitNulls;
 
 /**
  * The body of an answer to a request that could not be done, as RFC 9457 has it (application/problem+json); the
  * adapters of the frameworks write it for a request that breaks the rules (422) or cannot be read (400). The errors
  * are there only where there are violations of fields.
  */
+#[OmitNulls]
 final readonly class Problem
 {
     /**

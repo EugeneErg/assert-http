@@ -16,7 +16,8 @@ abstract readonly class Location
 
     /**
      * @param null|string $name    the name in the request; the key of the field when null
-     * @param null|bool   $explode true by default for the form style, as in OpenAPI
+     * @param null|bool   $explode true by default for the form style, as in OpenAPI; false for a cookie, which
+     *                             holds a list or an object in one value
      *
      * @throws LogicException a style this part of a request does not take
      */
@@ -34,7 +35,7 @@ abstract readonly class Location
             ));
         }
 
-        $this->explode = $explode ?? $style === Style::Form;
+        $this->explode = $explode ?? ($style === Style::Form && static::class !== Cookie::class);
     }
 
     /**

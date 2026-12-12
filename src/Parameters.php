@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\AssertHttp;
 
+use EugeneErg\AssertHttp\Attributes\Cookie;
 use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Attributes\Style;
 use LogicException;
@@ -48,6 +49,10 @@ final class Parameters
 
         if (($location->style === Style::SpaceDelimited || $location->style === Style::PipeDelimited) && ($shape === self::SCALAR || $location->explode)) {
             throw new LogicException(\sprintf('%s: the style %s writes a list or an object in one value, not exploded.', $field, $location->style->value));
+        }
+
+        if ($location instanceof Cookie && $location->explode && $shape !== self::SCALAR) {
+            throw new LogicException(\sprintf('%s: a cookie holds a list or an object in one value, not exploded.', $field));
         }
 
         if ($shape === self::LIST && Fields::elementClass($member) !== null) {
