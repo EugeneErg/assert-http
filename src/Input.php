@@ -36,7 +36,7 @@ final readonly class Input
     private array $pairs;
 
     /**
-     * @param array<string, string>                  $path    the segments of the path by the names of the route
+     * @param array<array-key, string>               $path    the segments of the path by the names of the route
      * @param string                                 $query   the query string, as it was sent: a name repeated is kept
      * @param array<array-key, array<string>|string> $headers by name, in any case
      * @param array<array-key, string>               $cookies

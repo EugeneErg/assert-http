@@ -12,8 +12,8 @@ namespace EugeneErg\AssertHttp;
 interface ReadsRequests
 {
     /**
-     * @param R                     $request
-     * @param array<string, string> $path    the segments of the path by the names of the route, as the router found them
+     * @param R                        $request
+     * @param array<array-key, string> $path    the segments of the path by the names of the route, as the router found them
      *
      * @throws UnreadableInput a body not in the format of its Content-Type
      */
