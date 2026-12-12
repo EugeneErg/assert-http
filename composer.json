@@ -1,0 +1,66 @@
+{
+    "name": "eugene-erg/assert-http",
+    "description": "HTTP for eugene-erg/assert: the fields of a class read from the path, the query, the headers, the cookies and the body, in the styles of OpenAPI, with decoders of your own",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "validation",
+        "assert",
+        "http",
+        "request",
+        "openapi",
+        "dto"
+    ],
+    "require": {
+        "php": "^8.3",
+        "eugene-erg/assert": "^0.18"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "infection/infection": "^0.31",
+        "nyholm/psr7": "^1.8",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpstan/phpstan-strict-rules": "^2.0",
+        "phpunit/phpunit": "^12.0",
+        "psr/http-message": "^2.0",
+        "symfony/http-foundation": "^7.0 || ^8.0"
+    },
+    "suggest": {
+        "symfony/http-foundation": "Input::of() reads a request of Symfony or Laravel",
+        "psr/http-message": "Input::ofPsr() reads a request of PSR-7"
+    },
+    "autoload": {
+        "psr-4": {
+            "EugeneErg\\AssertHttp\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "EugeneErg\\AssertHttp\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "infection/extension-installer": true,
+            "phpstan/extension-installer": true
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "cs": "php-cs-fixer fix --dry-run --diff",
+        "cs:fix": "php-cs-fixer fix",
+        "stan": "phpstan analyse --memory-limit=1G",
+        "test": "phpunit",
+        "coverage": "phpunit --coverage-text --coverage-html=var/coverage",
+        "infection": "infection --threads=max --show-mutations",
+        "check": [
+            "@cs",
+            "@stan",
+            "@test",
+            "@infection"
+        ]
+    }
+}
