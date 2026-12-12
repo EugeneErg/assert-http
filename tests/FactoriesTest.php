@@ -17,8 +17,11 @@ use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Symfony\Component\HttpFoundation\File\UploadedFile as SymfonyFile;
 use Symfony\Component\HttpFoundation\Request;
 use stdClass;
-use EugeneErg\AssertHttp\Decoders\Json;
+use EugeneErg\AssertHttp\Formats\Json;
 use EugeneErg\AssertHttp\Parameters;
+use Nyholm\Psr7\Response;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 /**
  * @internal
@@ -176,5 +179,33 @@ final class FactoriesTest extends TestCase
         $decoders = (new Decoders())->with('text/csv', new Fixtures\Csv());
 
         self::assertSame(['a', 'b'], Input::ofPsr($request, decoders: $decoders)->body);
+    }
+
+    /**
+     * @throws UnreadableInput
+     */
+    public function testAResponseOfPsr(): void
+    {
+        $input = Input::ofPsrResponse(new Response(200, ['Content-Type' => 'application/json', 'X-Rate' => '5'], '{"id": 1}'));
+
+        self::assertSame(['content-type' => ['application/json'], 'x-rate' => ['5']], $input->headers);
+        self::assertSame(['id' => 1], $input->body);
+        self::assertFalse($input->textual);
+        self::assertTrue(Input::ofPsrResponse(new Response(200, ['Content-Type' => 'text/plain'], 'hi'))->textual);
+    }
+
+    /**
+     * @throws UnreadableInput
+     * @throws TransportExceptionInterface
+     * @throws HttpExceptionInterface
+     */
+    public function testAResponseOfSymfonyHttpClient(): void
+    {
+        $input = Input::ofClient(new Fixtures\ClientResponse(404, ['content-type' => ['application/problem+json'], 'x-rate' => ['5']], '{"title": "No"}'));
+
+        self::assertSame(['content-type' => ['application/problem+json'], 'x-rate' => ['5']], $input->headers);
+        self::assertSame(['title' => 'No'], $input->body);
+        self::assertSame('a,b', Input::ofClient(new Fixtures\ClientResponse(200, ['content-type' => ['text/plain']], 'a,b'))->body);
+        self::assertSame('a', Input::ofClient(new Fixtures\ClientResponse(200, [], 'a'))->body);
     }
 }

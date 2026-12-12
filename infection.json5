@@ -10,7 +10,11 @@
     },
     "tmpDir": "var/infection",
     "mutators": {
-        "@default": true
+        "@default": true,
+        // a stream is its content as a string anyway: the casts only tell the types
+        "CastString": {
+            "ignore": ["EugeneErg\\AssertHttp\\Files::part"]
+        }
     },
     "minMsi": 100,
     "minCoveredMsi": 100

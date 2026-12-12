@@ -15,11 +15,15 @@ use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Attributes\Path;
 use EugeneErg\AssertHttp\Attributes\Query;
 use EugeneErg\AssertHttp\Attributes\Resolved;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use ReflectionAttribute;
 use ReflectionParameter;
 use ReflectionProperty;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface as ClientResponse;
 use Throwable;
 
 /**
@@ -119,6 +123,33 @@ final readonly class Input
         $cookies = array_filter($request->getCookieParams(), \is_string(...));
 
         return new self($path, $request->getUri()->getQuery(), $request->getHeaders(), $cookies, $body, $textual, $files);
+    }
+
+    /**
+     * A response of PSR-7, of an API you call: its headers and its body.
+     *
+     * @throws UnreadableInput a body not in the format of its Content-Type
+     */
+    public static function ofPsrResponse(ResponseInterface $response, Decoders $decoders = new Decoders()): self
+    {
+        [$body, $textual] = self::decoded((string) $response->getBody(), $response->getHeaderLine('Content-Type'), $decoders);
+
+        return new self(headers: $response->getHeaders(), body: $body, textual: $textual);
+    }
+
+    /**
+     * A response of Symfony HttpClient: its headers and its body, whatever its status.
+     *
+     * @throws UnreadableInput             a body not in the format of its Content-Type
+     * @throws TransportExceptionInterface the response did not come
+     * @throws HttpExceptionInterface      never, as the status is not checked: the contracts declare it
+     */
+    public static function ofClient(ClientResponse $response, Decoders $decoders = new Decoders()): self
+    {
+        $headers = $response->getHeaders(false);
+        [$body, $textual] = self::decoded($response->getContent(false), implode(',', $headers['content-type'] ?? []), $decoders);
+
+        return new self(headers: $headers, body: $body, textual: $textual);
     }
 
     /**

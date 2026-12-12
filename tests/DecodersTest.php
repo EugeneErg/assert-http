@@ -6,8 +6,8 @@ namespace EugeneErg\AssertHttp\Tests;
 
 use EugeneErg\AssertHttp\Decoder;
 use EugeneErg\AssertHttp\Decoders;
-use EugeneErg\AssertHttp\Decoders\Form;
-use EugeneErg\AssertHttp\Decoders\Json;
+use EugeneErg\AssertHttp\Formats\Form;
+use EugeneErg\AssertHttp\Formats\Json;
 use EugeneErg\AssertHttp\UnreadableInput;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
