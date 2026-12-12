@@ -1,6 +1,6 @@
 {
     "name": "eugene-erg/assert-http",
-    "description": "HTTP for eugene-erg/assert: the fields of a class read from the path, the query, the headers, the cookies and the body, in the styles of OpenAPI, with decoders of your own",
+    "description": "HTTP for eugene-erg/assert: the fields of a class read from and written to the path, the query, the headers, the cookies and the body, in the styles of OpenAPI; PSR-7, and interfaces for the adapters of frameworks",
     "type": "library",
     "license": "MIT",
     "keywords": [
@@ -26,15 +26,13 @@
         "phpstan/phpstan-strict-rules": "^2.0",
         "phpunit/phpunit": "^12.0",
         "psr/http-factory": "^1.0",
-        "psr/http-message": "^2.0",
-        "symfony/http-client-contracts": "^3.0",
-        "symfony/http-foundation": "^7.0 || ^8.0"
+        "psr/http-message": "^2.0"
     },
     "suggest": {
-        "symfony/http-foundation": "Input::of() reads a request of Symfony or Laravel, Output::toSymfony() writes a response",
-        "psr/http-message": "Input::ofPsr() reads a request of PSR-7",
-        "psr/http-factory": "Output::request() and Output::response() make messages of PSR-7",
-        "symfony/http-client-contracts": "Input::ofClient() reads a response of Symfony HttpClient"
+        "psr/http-message": "Psr\\RequestReader and Psr\\ResponseReader read messages of PSR-7",
+        "psr/http-factory": "Psr\\RequestWriter and Psr\\ResponseWriter write messages of PSR-7",
+        "eugene-erg/assert-symfony": "requests and responses of Symfony and its HttpClient",
+        "eugene-erg/assert-laravel": "requests and responses of Laravel"
     },
     "autoload": {
         "psr-4": {

@@ -7,7 +7,6 @@ namespace EugeneErg\AssertHttp\Tests;
 use EugeneErg\Assert\ValidationException;
 use EugeneErg\AssertHttp\Formats\Form;
 use EugeneErg\AssertHttp\Formats\Multipart;
-use EugeneErg\AssertHttp\Formats\Text;
 use EugeneErg\AssertHttp\Input;
 use EugeneErg\AssertHttp\Output;
 use EugeneErg\AssertHttp\Tests\Fixtures\Batch;
@@ -21,7 +20,6 @@ use EugeneErg\AssertHttp\Tests\Fixtures\Text as TextBody;
 use EugeneErg\AssertHttp\Tests\Fixtures\Unwritten;
 use EugeneErg\AssertHttp\UnreadableInput;
 use LogicException;
-use Nyholm\Psr7\Factory\Psr17Factory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
@@ -60,7 +58,6 @@ use EugeneErg\AssertHttp\Writing;
 #[UsesClass(Resolved::class)]
 #[UsesClass(Json::class)]
 #[UsesClass(Form::class)]
-#[UsesClass(Text::class)]
 #[UsesClass(Multipart::class)]
 #[UsesClass(Attachments::class)]
 final class OutputTest extends TestCase
@@ -129,60 +126,17 @@ final class OutputTest extends TestCase
         (new Output())->uri('/orders/{id}');
     }
 
-    public function testHeadersContentAndOptions(): void
+    public function testHeadersAndContent(): void
     {
         $output = new Output(headers: ['X-A' => ['1']], cookies: ['a' => 'x y', 'b' => '2'], body: ['note' => 'n']);
 
-        self::assertSame(['X-A' => ['1'], 'Content-Type' => ['application/json'], 'Cookie' => ['a=x%20y; b=2']], $output->headers());
+        self::assertSame(['X-A' => ['1'], 'Content-Type' => ['application/json'], 'Cookie' => ['a=x%20y; b=2']], $output->requestHeaders());
+        self::assertSame(['X-A' => ['1'], 'Content-Type' => ['application/x-www-form-urlencoded'], 'Set-Cookie' => ['a=x%20y', 'b=2']], $output->responseHeaders(new Form()));
         self::assertSame('{"note":"n"}', $output->content());
         self::assertSame('note=n', $output->content(new Form()));
-        self::assertSame(['headers' => $output->headers(new Form()), 'body' => 'note=n'], $output->options(new Form()));
-        self::assertSame(['headers' => []], (new Output())->options());
+        self::assertSame([], (new Output())->requestHeaders());
+        self::assertSame([], (new Output())->responseHeaders());
         self::assertNull((new Output())->content());
-    }
-
-    public function testARequestOfPsr(): void
-    {
-        $factory = new Psr17Factory();
-        $request = Output::of(new Order(7, self::UUID, 'n', session: 's'))->request($factory, $factory, 'POST', 'https://api.test/orders/{id}');
-
-        self::assertSame('POST', $request->getMethod());
-        self::assertSame('https://api.test/orders/7?page=1', (string) $request->getUri());
-        self::assertSame(self::UUID, $request->getHeaderLine('X-Request-Id'));
-        self::assertSame('session=s', $request->getHeaderLine('Cookie'));
-        self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
-        self::assertSame('{"note":"n","qty":1}', (string) $request->getBody());
-        self::assertSame('', (string) (new Output())->request($factory, $factory, 'GET', '/')->getBody());
-    }
-
-    public function testAResponseOfPsr(): void
-    {
-        $factory = new Psr17Factory();
-        $response = (new Output(headers: ['X-A' => ['1']], cookies: ['a' => 'x y', 'b' => '2'], body: 'hi'))->response($factory, $factory, 201, new Text());
-
-        self::assertSame(201, $response->getStatusCode());
-        self::assertSame(['X-A' => ['1'], 'Content-Type' => ['text/plain; charset=utf-8'], 'Set-Cookie' => ['a=x%20y', 'b=2']], $response->getHeaders());
-        self::assertSame('hi', (string) $response->getBody());
-        self::assertSame([], (new Output())->response($factory, $factory)->getHeaders());
-        self::assertSame(200, (new Output())->response($factory, $factory)->getStatusCode());
-        self::assertSame('', (string) (new Output())->response($factory, $factory)->getBody());
-    }
-
-    public function testAResponseOfSymfony(): void
-    {
-        $response = (new Output(headers: ['X-A' => ['1']], cookies: ['a' => 'x y'], body: ['note' => 'n']))->toSymfony(201);
-
-        self::assertSame(201, $response->getStatusCode());
-        self::assertSame('1', $response->headers->get('X-A'));
-        self::assertSame('application/json', $response->headers->get('Content-Type'));
-        self::assertSame('{"note":"n"}', $response->getContent());
-        self::assertSame(['a' => 'x y'], array_map(static fn($cookie): ?string => $cookie->getValue(), array_column(array_map(static fn($cookie): array => ['name' => $cookie->getName(), 'cookie' => $cookie], $response->headers->getCookies()), 'cookie', 'name')));
-
-        $empty = (new Output())->toSymfony();
-
-        self::assertSame(200, $empty->getStatusCode());
-        self::assertSame('', $empty->getContent());
-        self::assertFalse($empty->headers->has('Content-Type'));
     }
 
     /**

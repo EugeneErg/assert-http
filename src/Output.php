@@ -14,19 +14,14 @@ use EugeneErg\AssertHttp\Attributes\Path;
 use EugeneErg\AssertHttp\Attributes\Resolved;
 use EugeneErg\AssertHttp\Formats\Json;
 use LogicException;
-use Psr\Http\Message\RequestFactoryInterface;
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseFactoryInterface;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\StreamFactoryInterface;
 use ReflectionAttribute;
 use ReflectionParameter;
 use ReflectionProperty;
-use Symfony\Component\HttpFoundation\Cookie as SymfonyCookie;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
- * A request to send or a response to give, written from an object by the same attributes Input reads: a field with
+ * A request to send or a response to give, written from an object by the same attributes Input reads. A
+ * WritesRequests or a WritesResponses makes a message of it: Psr\RequestWriter and Psr\ResponseWriter for PSR-7, the
+ * adapters of the frameworks for theirs: a field with
  * #[Path], #[Query], #[Header] or #[Cookie] goes there in its style, #[Body] is the whole body, any other field is
  * a key of the body. A null is left out of the parameters.
  */
@@ -125,23 +120,23 @@ final readonly class Output
     }
 
     /**
-     * The headers to send, with the Content-Type of the body and the cookies.
+     * The headers of a request: the Content-Type of the body, and the cookies in Cookie.
      *
      * @return array<string, list<string>>
      */
-    public function headers(Encoder $encoder = new Json()): array
+    public function requestHeaders(Encoder $encoder = new Json()): array
     {
-        $headers = $this->headers;
+        return $this->typed($encoder) + ($this->cookies === [] ? [] : ['Cookie' => [implode('; ', $this->cookieList())]]);
+    }
 
-        if ($this->body !== null) {
-            $headers['Content-Type'] = [$encoder->type()];
-        }
-
-        if ($this->cookies !== []) {
-            $headers['Cookie'] = [implode('; ', array_map(static fn(string $name, string $value): string => $name . '=' . rawurlencode($value), array_keys($this->cookies), $this->cookies))];
-        }
-
-        return $headers;
+    /**
+     * The headers of a response: the Content-Type of the body, and each cookie in a Set-Cookie.
+     *
+     * @return array<string, list<string>>
+     */
+    public function responseHeaders(Encoder $encoder = new Json()): array
+    {
+        return $this->typed($encoder) + ($this->cookies === [] ? [] : ['Set-Cookie' => $this->cookieList()]);
     }
 
     /**
@@ -155,96 +150,19 @@ final readonly class Output
     }
 
     /**
-     * The options of a request of Symfony HttpClient, with uri() for its URL:
-     * $client->request('POST', $base . $output->uri('/orders/{id}'), $output->options()).
-     *
-     * @return array{headers: array<string, list<string>>, body?: string}
-     *
-     * @throws LogicException data the format cannot hold
-     */
-    public function options(Encoder $encoder = new Json()): array
-    {
-        $content = $this->content($encoder);
-
-        return ['headers' => $this->headers($encoder)] + ($content === null ? [] : ['body' => $content]);
-    }
-
-    /**
-     * A request of PSR-7 to the route.
-     *
-     * @throws LogicException data the format cannot hold, a segment with no value
-     */
-    public function request(RequestFactoryInterface $requests, StreamFactoryInterface $streams, string $method, string $template, Encoder $encoder = new Json()): RequestInterface
-    {
-        $request = $requests->createRequest($method, $this->uri($template));
-
-        foreach ($this->headers($encoder) as $name => $values) {
-            $request = $request->withHeader($name, $values);
-        }
-
-        $content = $this->content($encoder);
-
-        return $content === null ? $request : $request->withBody($streams->createStream($content));
-    }
-
-    /**
-     * A response of PSR-7; the cookies are set by Set-Cookie.
-     *
-     * @throws LogicException data the format cannot hold
-     */
-    public function response(ResponseFactoryInterface $responses, StreamFactoryInterface $streams, int $status = 200, Encoder $encoder = new Json()): ResponseInterface
-    {
-        $response = $responses->createResponse($status);
-
-        foreach ($this->replied($encoder) as $name => $values) {
-            $response = $response->withHeader($name, $values);
-        }
-
-        $content = $this->content($encoder);
-
-        return $content === null ? $response : $response->withBody($streams->createStream($content));
-    }
-
-    /**
-     * A response of Symfony or Laravel.
-     *
-     * @throws LogicException data the format cannot hold
-     */
-    public function toSymfony(int $status = 200, Encoder $encoder = new Json()): Response
-    {
-        $headers = $this->headers;
-
-        if ($this->body !== null) {
-            $headers['Content-Type'] = [$encoder->type()];
-        }
-
-        $response = new Response($this->content($encoder) ?? '', $status, $headers);
-
-        foreach ($this->cookies as $name => $value) {
-            $response->headers->setCookie(SymfonyCookie::create($name, $value));
-        }
-
-        return $response;
-    }
-
-    /**
-     * The headers of a response: the cookies as Set-Cookie.
-     *
      * @return array<string, list<string>>
      */
-    private function replied(Encoder $encoder): array
+    private function typed(Encoder $encoder): array
     {
-        $headers = $this->headers;
+        return $this->headers + ($this->body === null ? [] : ['Content-Type' => [$encoder->type()]]);
+    }
 
-        if ($this->body !== null) {
-            $headers['Content-Type'] = [$encoder->type()];
-        }
-
-        if ($this->cookies !== []) {
-            $headers['Set-Cookie'] = array_map(static fn(string $name, string $value): string => $name . '=' . rawurlencode($value), array_keys($this->cookies), $this->cookies);
-        }
-
-        return $headers;
+    /**
+     * @return list<string> "name=value", the value encoded
+     */
+    private function cookieList(): array
+    {
+        return array_map(static fn(string $name, string $value): string => $name . '=' . rawurlencode($value), array_keys($this->cookies), $this->cookies);
     }
 
     /**

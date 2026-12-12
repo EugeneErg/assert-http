@@ -15,20 +15,15 @@ use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Attributes\Path;
 use EugeneErg\AssertHttp\Attributes\Query;
 use EugeneErg\AssertHttp\Attributes\Resolved;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
 use ReflectionAttribute;
 use ReflectionParameter;
 use ReflectionProperty;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Contracts\HttpClient\Exception\HttpExceptionInterface;
-use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
-use Symfony\Contracts\HttpClient\ResponseInterface as ClientResponse;
 use Throwable;
 
 /**
  * What a request (or a response) says, apart from how a framework holds it: the segments of the path by name, the
- * query string, the headers, the cookies and the body. hydrate() builds an object of a class from it: a field with
+ * query string, the headers, the cookies and the body. A ReadsRequests or a ReadsResponses makes it of a message:
+ * Psr\RequestReader and Psr\ResponseReader for PSR-7, the adapters of the frameworks for theirs. hydrate() builds an object of a class from it: a field with
  * #[Path], #[Query], #[Header] or #[Cookie] is read there, #[Body] takes the whole body, any other field is a key
  * of the body.
  */
@@ -66,90 +61,6 @@ final readonly class Input
 
         $this->headers = $normalized;
         $this->pairs = Parameters::pairs($query);
-    }
-
-    /**
-     * A request of Symfony or Laravel. The path is the parameters of the route Symfony keeps in "_route_params";
-     * give them for Laravel ($request->route()->originalParameters()).
-     *
-     * @param null|array<string, string> $path
-     *
-     * @throws UnreadableInput a body not in the format of its Content-Type
-     */
-    public static function of(Request $request, ?array $path = null, Decoders $decoders = new Decoders()): self
-    {
-        $type = $request->headers->get('Content-Type') ?? '';
-
-        /** @var array<string, string> $route */
-        $route = array_filter((array) $request->attributes->get('_route_params', []), \is_string(...));
-        $files = $request->files->all();
-        [$body, $textual] = self::form($type)
-            ? [array_replace_recursive($request->request->all(), $files), true]
-            : self::decoded($request->getContent(), $type, $decoders);
-
-        $headers = [];
-
-        foreach ($request->headers->all() as $name => $values) {
-            $headers[$name] = array_filter($values, \is_string(...));
-        }
-
-        return new self(
-            $path ?? $route,
-            $request->server->getString('QUERY_STRING'),
-            $headers,
-            array_filter($request->cookies->all(), \is_string(...)),
-            $body,
-            $textual,
-            $files,
-        );
-    }
-
-    /**
-     * A request of PSR-7, with the segments of its path by name, as the router found them.
-     *
-     * @param array<string, string> $path
-     *
-     * @throws UnreadableInput a body not in the format of its Content-Type
-     */
-    public static function ofPsr(ServerRequestInterface $request, array $path = [], Decoders $decoders = new Decoders()): self
-    {
-        $type = $request->getHeaderLine('Content-Type');
-        $files = $request->getUploadedFiles();
-        $parsed = $request->getParsedBody();
-        [$body, $textual] = self::form($type)
-            ? [array_replace_recursive(\is_array($parsed) ? $parsed : [], $files), true]
-            : self::decoded((string) $request->getBody(), $type, $decoders);
-
-        $cookies = array_filter($request->getCookieParams(), \is_string(...));
-
-        return new self($path, $request->getUri()->getQuery(), $request->getHeaders(), $cookies, $body, $textual, $files);
-    }
-
-    /**
-     * A response of PSR-7, of an API you call: its headers and its body.
-     *
-     * @throws UnreadableInput a body not in the format of its Content-Type
-     */
-    public static function ofPsrResponse(ResponseInterface $response, Decoders $decoders = new Decoders()): self
-    {
-        [$body, $textual] = self::decoded((string) $response->getBody(), $response->getHeaderLine('Content-Type'), $decoders);
-
-        return new self(headers: $response->getHeaders(), body: $body, textual: $textual);
-    }
-
-    /**
-     * A response of Symfony HttpClient: its headers and its body, whatever its status.
-     *
-     * @throws UnreadableInput             a body not in the format of its Content-Type
-     * @throws TransportExceptionInterface the response did not come
-     * @throws HttpExceptionInterface      never, as the status is not checked: the contracts declare it
-     */
-    public static function ofClient(ClientResponse $response, Decoders $decoders = new Decoders()): self
-    {
-        $headers = $response->getHeaders(false);
-        [$body, $textual] = self::decoded($response->getContent(false), implode(',', $headers['content-type'] ?? []), $decoders);
-
-        return new self(headers: $headers, body: $body, textual: $textual);
     }
 
     /**
@@ -319,32 +230,5 @@ final readonly class Input
         }
 
         return null;
-    }
-
-    /**
-     * Whether the body is a form PHP reads itself.
-     */
-    private static function form(string $type): bool
-    {
-        $type = strtolower($type);
-
-        return str_starts_with($type, 'application/x-www-form-urlencoded') || str_starts_with($type, 'multipart/form-data');
-    }
-
-    /**
-     * @return array{mixed, bool} the body, and whether it is strings that stand for other types
-     *
-     * @throws UnreadableInput
-     */
-    private static function decoded(string $content, string $type, Decoders $decoders): array
-    {
-        if ($content === '') {
-            return [null, false];
-        }
-
-        $decoder = $decoders->of($type);
-
-        // a body no decoder reads, text/plain: the text itself
-        return $decoder === null ? [$content, true] : [$decoder->decode($content), $decoder->textual()];
     }
 }

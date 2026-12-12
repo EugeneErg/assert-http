@@ -6,21 +6,28 @@ namespace EugeneErg\AssertHttp\Formats;
 
 use EugeneErg\AssertHttp\Encoder;
 use EugeneErg\AssertHttp\Files;
+use Closure;
 use Override;
 use LogicException;
-use Stringable;
 use Psr\Http\Message\UploadedFileInterface;
 use SplFileInfo;
+use Stringable;
 
 /**
  * multipart/form-data: the fields as a form names them ("a[0][b]"), the files as parts of their own with their
- * names and types. A value true is "1", false "0", null is left out.
+ * names and types; an adapter of a framework tells the name its uploaded files were sent with. A value true is "1",
+ * false "0", null is left out.
  */
 final readonly class Multipart implements Encoder
 {
     public string $boundary;
 
-    public function __construct(?string $boundary = null)
+    /**
+     * @param null|Closure(SplFileInfo|UploadedFileInterface): ?string $name the name a file was sent with, where it
+     *                                                                       keeps one apart from its path (an uploaded
+     *                                                                       file of a framework); null for its own
+     */
+    public function __construct(?string $boundary = null, private ?Closure $name = null)
     {
         // a boundary is not a secret: it only must not be in the content
         $this->boundary = $boundary ?? hash('xxh128', uniqid('', true));
@@ -36,6 +43,7 @@ final readonly class Multipart implements Encoder
 
             if (!\is_string($value)) {
                 [$file, $type, $content] = Files::part($value);
+                $file = ($this->name === null ? null : ($this->name)($value)) ?? $file;
                 $parts .= '; filename="' . self::quoted($file) . "\"\r\nContent-Type: {$type}\r\n\r\n{$content}\r\n";
             } else {
                 $parts .= "\r\n\r\n{$value}\r\n";
