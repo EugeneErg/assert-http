@@ -36,6 +36,8 @@ $orders = $input->hydrate(ShowOrders::class);
 
 A field with `#[Path]`, `#[Query]`, `#[Header]` or `#[Cookie]` is read there, by its key or the name given. `#[Body]` takes the whole body (a list, a text). Any other field is a key of the body; `#[A\From]` and `#[A\Keys]` of Assert name the keys.
 
+A class marked `#[FromRequest]` is what a controller takes as it is: the adapters of the frameworks read and check it from the request the controller gets.
+
 ## The types of the fields
 
 The path, the query, the headers, the cookies and a form are text. A field makes its string what it is: `"5"` an int, `"1.5"` a float, `"true"` and `"1"` true, `"false"` and `"0"` false, `""` null where null is taken, a value of a backed enum its int. A field that takes a string keeps it: `"007"` stays `"007"`. The elements of a list are made the type its `#[A\Each(new A\Type('int'))]` or `#[A\Each(Line::class)]` names; the fields of a class, their own types. JSON tells its types itself and is taken as it is.
