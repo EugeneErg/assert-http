@@ -40,7 +40,7 @@ final readonly class Input
      * @param array<string, string>                  $path    the segments of the path by the names of the route
      * @param string                                 $query   the query string, as it was sent: a name repeated is kept
      * @param array<array-key, array<string>|string> $headers by name, in any case
-     * @param array<string, string>                  $cookies
+     * @param array<array-key, string>               $cookies
      * @param mixed                                  $body    the body, decoded already
      * @param bool                                   $textual whether the body is strings that stand for other types, as a form
      * @param array<array-key, mixed>                $files   the files sent with the body, by name
@@ -116,7 +116,6 @@ final readonly class Input
             ? [array_replace_recursive(\is_array($parsed) ? $parsed : [], $files), true]
             : self::decoded((string) $request->getBody(), $type, $decoders);
 
-        /** @var array<string, string> $cookies */
         $cookies = array_filter($request->getCookieParams(), \is_string(...));
 
         return new self($path, $request->getUri()->getQuery(), $request->getHeaders(), $cookies, $body, $textual, $files);
