@@ -29,9 +29,6 @@ parameters:
             tooWideThrowType: true
         uncheckedExceptionClasses:
             - LogicException
-            # a request the framework cannot read: a bad request before anything of ours
-            - Symfony\Component\HttpFoundation\Exception\BadRequestException
-            - Symfony\Component\HttpFoundation\Exception\UnexpectedValueException
             - InvalidArgumentException
             - PHPUnit\Framework\Exception
             - SebastianBergmann\RecursionContext\InvalidArgumentException

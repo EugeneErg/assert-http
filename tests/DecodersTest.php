@@ -13,11 +13,13 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Override;
 use PHPUnit\Framework\TestCase;
+use EugeneErg\AssertHttp\Content;
 
 /**
  * @internal
  */
 #[CoversClass(Decoders::class)]
+#[CoversClass(Content::class)]
 #[CoversClass(Json::class)]
 #[CoversClass(Form::class)]
 final class DecodersTest extends TestCase
@@ -109,5 +111,26 @@ final class DecodersTest extends TestCase
     {
         self::assertSame(['a' => ['1', '2'], 'b' => 'x y'], (new Form())->decode('a[]=1&a[]=2&b=x+y'));
         self::assertTrue((new Form())->textual());
+    }
+
+    /**
+     * @throws UnreadableInput
+     */
+    public function testABody(): void
+    {
+        $decoders = new Decoders();
+
+        self::assertEquals(new Content(['a' => 1], false), $decoders->read('{"a": 1}', 'application/json'));
+        self::assertEquals(new Content(['a' => '1'], true), $decoders->read('a=1', 'application/x-www-form-urlencoded'));
+        self::assertEquals(new Content('hi', true), $decoders->read('hi', 'text/plain'));
+        self::assertEquals(new Content(null, false), $decoders->read('', 'application/json'));
+    }
+
+    public function testFormsAServerParses(): void
+    {
+        self::assertSame(
+            [true, true, true, false, false],
+            array_map(Decoders::parsed(...), ['application/x-www-form-urlencoded', 'Multipart/Form-Data; boundary=x', 'APPLICATION/X-WWW-FORM-URLENCODED; charset=utf-8', 'application/json', 'text/multipart/form-data']),
+        );
     }
 }

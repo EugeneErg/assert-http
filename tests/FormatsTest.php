@@ -15,13 +15,11 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use SplFileInfo;
-use Symfony\Component\HttpFoundation\File\UploadedFile as SymfonyFile;
 use EugeneErg\AssertHttp\Encoder;
 use EugeneErg\AssertHttp\Files;
 use Stringable;
 use stdClass;
 use EugeneErg\AssertHttp\UnreadableInput;
-use Symfony\Component\HttpFoundation\File\Exception\FileException;
 use Override;
 use RuntimeException;
 
@@ -93,20 +91,17 @@ final class FormatsTest extends TestCase
         self::assertSame('text/plain; charset=utf-8', $text->type());
     }
 
-    /**
-     * @throws FileException
-     */
     public function testMultipart(): void
     {
         $png = __DIR__ . '/Fixtures/pixel.png';
-        $parts = new Multipart('B');
+        $parts = new Multipart('B', static fn(object $file): ?string => $file instanceof Fixtures\Sent ? $file->original : null);
         $content = $parts->encode([
             'a' => true,
             'b' => false,
             'n' => null,
             'say "hi"' => ['x' => 1.5],
             'plain' => new SplFileInfo($png),
-            'sent' => new SymfonyFile($png, 'photo.png', 'image/png', test: true),
+            'sent' => new Fixtures\Sent($png, 'photo.png'),
             'psr' => new UploadedFile(Stream::create('text'), 4, UPLOAD_ERR_OK, 'a.txt', 'text/plain'),
             'bare' => new UploadedFile(Stream::create('x'), 1, UPLOAD_ERR_OK),
         ]);
@@ -127,6 +122,7 @@ final class FormatsTest extends TestCase
         self::assertSame("--B\r\nContent-Disposition: form-data; name=\"a%0D%0Ab\"\r\n\r\nx\r\n--B--\r\n", $parts->encode(["a\r\nb" => 'x']));
         self::assertSame("--B--\r\n", $parts->encode('text'));
         self::assertSame("--B\r\nContent-Disposition: form-data; name=\"0\"\r\n\r\nx\r\n--B--\r\n", $parts->encode(['x']));
+        self::assertStringContainsString('filename="pixel.png"', (new Multipart('B'))->encode(['f' => new Fixtures\Sent($png, 'photo.png')]));
         self::assertTrue(Files::is(new SplFileInfo(__FILE__)));
         self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (new Multipart())->boundary);
         self::assertNotSame((new Multipart())->boundary, (new Multipart())->boundary);

@@ -1,6 +1,8 @@
 # eugene-erg/assert-http
 
-The fields of a class read from an HTTP request by [eugene-erg/assert](https://github.com/EugeneErg/Assert): from the path, the query, the headers, the cookies and the body, in the styles of OpenAPI, checked by the attributes of the class and built into an object. And back: the same class written as a request to an API you call, or as your response. No framework is needed: Symfony or Laravel, PSR-7, Symfony HttpClient, or the parts of any other.
+The fields of a class read from an HTTP request by [eugene-erg/assert](https://github.com/EugeneErg/Assert): from the path, the query, the headers, the cookies and the body, in the styles of OpenAPI, checked by the attributes of the class and built into an object. And back: the same class written as a request to an API you call, or as your response.
+
+The package knows no framework. It reads and writes PSR-7, and its interfaces `ReadsRequests`, `WritesResponses`, `WritesRequests` and `ReadsResponses` are what the adapters implement: [eugene-erg/assert-symfony](https://github.com/EugeneErg/assert-symfony) for Symfony and its HttpClient, [eugene-erg/assert-laravel](https://github.com/EugeneErg/assert-laravel) for Laravel.
 
 ```bash
 composer require eugene-erg/assert-http
@@ -11,7 +13,7 @@ composer require eugene-erg/assert-http
 ```php
 use EugeneErg\Assert\Attributes as A;
 use EugeneErg\AssertHttp\Attributes\{Cookie, Header, Path, Query};
-use EugeneErg\AssertHttp\{Input, Output};
+use EugeneErg\AssertHttp\{Input, Output, Psr};
 
 final readonly class ShowOrders
 {
@@ -26,8 +28,7 @@ final readonly class ShowOrders
     ) {}
 }
 
-$input = Input::of($request);                        // Symfony; Laravel: Input::of($request, $request->route()->originalParameters())
-$input = Input::ofPsr($request, $routeParameters);   // PSR-7
+$input = (new Psr\RequestReader())->read($request, $routeParameters);   // PSR-7; the adapters read theirs
 $input = new Input(path: ['customer' => '7'], query: 'page=2', headers: [...], body: [...]);
 
 $orders = $input->hydrate(ShowOrders::class);
@@ -82,28 +83,26 @@ The same attributes write an object: each field where it goes, in its style, a n
 $output = Output::of(new ShowOrders(customer: 7, requestId: $id, page: 2, tags: ['a', 'b']));
 
 $output->uri('/customers/{customer}/orders');   // /customers/7/orders?page=2&tags=a&tags=b
-$output->headers();                              // X-Request-Id, Content-Type, Cookie
+$output->requestHeaders();                       // X-Request-Id, Content-Type, Cookie
+$output->responseHeaders();                      // X-Request-Id, Content-Type, Set-Cookie
 $output->content();                              // the body in JSON
 
-// an API you call
-$client->request('GET', $base . $output->uri('/customers/{customer}/orders'), $output->options());   // Symfony HttpClient
-$request = $output->request($factory, $factory, 'GET', 'https://api.test/customers/{customer}/orders');   // PSR-17
-
-// your response
-return Output::of($order)->toSymfony(201);                     // Symfony or Laravel
-return Output::of($order)->response($factory, $factory, 201);  // PSR-7
+// PSR-7, by the factories of PSR-17
+$request = (new Psr\RequestWriter($factory, $factory))->write($output, 'GET', 'https://api.test/customers/{customer}/orders');
+$response = (new Psr\ResponseWriter($factory, $factory))->write(Output::of($order), 201);
 ```
 
-The body is JSON by default; give another encoder: `new Form()`, `new Multipart()` (with the files), `new Text()`, or your own `Encoder`. The answer of the API is read and checked as a request is:
+The body is JSON by default; give the writer another encoder: `new Form()`, `new Multipart()` (with the files), `new Text()`, or your own `Encoder`. The answer of the API is read and checked as a request is, whatever its status:
 
 ```php
-$answer = Input::ofClient($response)->hydrate(Customer::class);        // Symfony HttpClient, whatever the status
-$answer = Input::ofPsrResponse($response)->hydrate(Customer::class);   // PSR-7
+$answer = (new Psr\ResponseReader())->read($response)->hydrate(Customer::class);
 ```
+
+A framework of your own is four small classes: a `ReadsRequests` of its request, a `WritesResponses` of its response, and for its client a `WritesRequests` and a `ReadsResponses`. `Decoders::read()` decodes a body by its Content-Type and `Decoders::parsed()` tells a form the server parsed itself; `Output` gives the headers and the content.
 
 ## Bodies and formats of your own
 
-`Input::of()` and `Input::ofPsr()` decode the body by its `Content-Type`: JSON (and every `+json`), forms (`application/x-www-form-urlencoded`, `multipart/form-data` with their files), and the text itself for any other. A format of your own is a `Decoder`:
+The readers decode the body by its `Content-Type`: JSON (and every `+json`), forms (`application/x-www-form-urlencoded`, `multipart/form-data` with their files), and the text itself for any other. A format of your own is a `Decoder`:
 
 ```php
 final class Csv implements Decoder, Encoder
@@ -114,7 +113,7 @@ final class Csv implements Decoder, Encoder
     public function type(): string { return 'text/csv'; }
 }
 
-$input = Input::of($request, decoders: (new Decoders())->with('text/csv', new Csv()));
+$reader = new Psr\RequestReader((new Decoders())->with('text/csv', new Csv()));
 ```
 
 A body not in its format throws `UnreadableInput`: a bad request, before any rule.
@@ -140,8 +139,8 @@ final readonly class MediaGroup
 
 ## Files
 
-A file of a form is an `SplFileInfo` (an uploaded file of Symfony or Laravel) or an uploaded file of PSR-7, checked by the rules of files of Assert: `#[A\FileSize(max: 5_000_000)]`, `#[A\MimeType('image/*')]`, `#[A\Extension('jpg', 'png')]`.
+A file of a form is an `SplFileInfo` or an uploaded file of PSR-7, checked by the rules of files of Assert: `#[A\FileSize(max: 5_000_000)]`, `#[A\MimeType('image/*')]`, `#[A\Extension('jpg', 'png')]`.
 
 ## Requirements
 
-PHP 8.3+, eugene-erg/assert 0.18.1+. symfony/http-foundation for `Input::of()` and `toSymfony()`, psr/http-message for PSR-7, psr/http-factory for `request()` and `response()`, symfony/http-client-contracts for `Input::ofClient()`.
+PHP 8.3+, eugene-erg/assert 0.18.1+. psr/http-message for the readers of PSR-7, psr/http-factory for its writers.

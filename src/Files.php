@@ -11,7 +11,7 @@ use SplFileInfo;
 use finfo;
 
 /**
- * A file to send: an SplFileInfo (an uploaded file of Symfony or Laravel) or an uploaded file of PSR-7.
+ * A file to send: an SplFileInfo or an uploaded file of PSR-7.
  *
  * @internal
  */
@@ -60,7 +60,7 @@ final class Files
             return [$file->getClientFilename() ?? 'file', $file->getClientMediaType() ?? 'application/octet-stream', $content];
         }
 
-        $name = method_exists($file, 'getClientOriginalName') && \is_string($original = $file->getClientOriginalName()) ? $original : $file->getFilename();
+        $name = $file->getFilename();
         $type = (new finfo(FILEINFO_MIME_TYPE))->file($file->getPathname());
 
         return [$name, $type === false ? 'application/octet-stream' : $type, (string) file_get_contents($file->getPathname())];

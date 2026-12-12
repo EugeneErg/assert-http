@@ -37,4 +37,32 @@ final readonly class Decoders
 
         return $this->decoders[$type] ?? (str_ends_with($type, '+json') ? $this->decoders['application/json'] : null);
     }
+
+    /**
+     * A body by its Content-Type: decoded, the text itself when no decoder reads it, nothing when empty.
+     *
+     * @throws UnreadableInput a body not in its format
+     */
+    public function read(string $content, string $contentType): Content
+    {
+        if ($content === '') {
+            return new Content(null, false);
+        }
+
+        $decoder = $this->of($contentType);
+
+        // a body no decoder reads, text/plain: the text itself
+        return $decoder === null ? new Content($content, true) : new Content($decoder->decode($content), $decoder->textual());
+    }
+
+    /**
+     * Whether a body of the Content-Type is a form a server parses itself, with its files:
+     * application/x-www-form-urlencoded or multipart/form-data.
+     */
+    public static function parsed(string $contentType): bool
+    {
+        $type = strtolower($contentType);
+
+        return str_starts_with($type, 'application/x-www-form-urlencoded') || str_starts_with($type, 'multipart/form-data');
+    }
 }
