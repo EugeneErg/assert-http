@@ -10,11 +10,13 @@ use EugeneErg\AssertHttp\Attributes\Cookie;
 use EugeneErg\AssertHttp\Attributes\Decoded;
 use EugeneErg\AssertHttp\Attributes\Header;
 use EugeneErg\AssertHttp\Attributes\Location;
+use EugeneErg\AssertHttp\Attributes\OmitNulls;
 use EugeneErg\AssertHttp\Attributes\Path;
 use EugeneErg\AssertHttp\Attributes\Resolved;
 use EugeneErg\AssertHttp\Formats\Json;
 use LogicException;
 use ReflectionAttribute;
+use ReflectionClass;
 use ReflectionParameter;
 use ReflectionProperty;
 
@@ -55,6 +57,7 @@ final readonly class Output
         $cookies = [];
         $body = [];
         $whole = null;
+        $omitNulls = (new ReflectionClass($object))->getAttributes(OmitNulls::class) !== [];
 
         foreach (Fields::of($object::class) as [$key, $member]) {
             if (!\array_key_exists($key, $data)) {
@@ -70,6 +73,8 @@ final readonly class Output
                 }
 
                 $name = $location->name ?? (string) $key;
+                // a style that cannot write the field is refused here as it is when read
+                Parameters::shape($member, $location);
 
                 match (true) {
                     $location instanceof Path => $path[$name] = Writing::segment($name, $location->style, $location->explode, $value),
@@ -86,6 +91,10 @@ final readonly class Output
             if (self::attribute($member, Body::class) !== null) {
                 $whole = [$value];
 
+                continue;
+            }
+
+            if ($value === null && $omitNulls) {
                 continue;
             }
 

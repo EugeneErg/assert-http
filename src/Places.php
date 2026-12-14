@@ -6,6 +6,7 @@ namespace EugeneErg\AssertHttp;
 
 use EugeneErg\Assert\Message;
 use EugeneErg\Assert\Violation;
+use EugeneErg\AssertHttp\Problems\Error;
 
 /**
  * Violations about a field of the path, the query, the headers or the cookies, said where the value was:
@@ -16,8 +17,8 @@ use EugeneErg\Assert\Violation;
 final class Places
 {
     /**
-     * @param non-empty-list<Violation>      $violations
-     * @param array<array-key, list<string>> $places     the start of the path of each key of the data
+     * @param non-empty-list<Violation>                $violations
+     * @param array<array-key, non-empty-list<string>> $places     the start of the path of each key of the data
      *
      * @return non-empty-list<Violation>
      */
@@ -27,7 +28,38 @@ final class Places
     }
 
     /**
-     * @param array<array-key, list<string>> $places
+     * The errors of a Problem: each violation where its value was, in the part of the request and a JSON Pointer
+     * within it, with its message as it is said there.
+     *
+     * @param non-empty-list<Violation>                $violations as Assert found them, at the keys of the data
+     * @param non-empty-list<Violation>                $located    the same, said where they were
+     * @param array<array-key, non-empty-list<string>> $places
+     *
+     * @return non-empty-list<Error>
+     */
+    public static function errors(array $violations, array $located, array $places): array
+    {
+        return array_map(static function (Violation $violation, Violation $said) use ($places): Error {
+            $path = $violation->code === Violation::ANY ? ($violation->alternatives[0][0] ?? $violation)->path : $violation->path;
+            $place = $path === [] ? null : $places[$path[0]] ?? null;
+            [$in, $parts] = $place === null ? ['body', $path] : [$place[0], [...\array_slice($place, 1), ...\array_slice($path, 1)]];
+
+            return new Error($in, self::pointer($parts), $violation->code, $said->message);
+        }, $violations, $located);
+    }
+
+    /**
+     * A JSON Pointer (RFC 6901): "/lines/0/qty", "~" and "/" escaped; "" for the whole.
+     *
+     * @param list<int|string> $parts
+     */
+    private static function pointer(array $parts): string
+    {
+        return implode('', array_map(static fn(int|string $part): string => '/' . str_replace(['~', '/'], ['~0', '~1'], (string) $part), $parts));
+    }
+
+    /**
+     * @param array<array-key, non-empty-list<string>> $places
      */
     private static function violation(Violation $violation, array $places): Violation
     {
@@ -70,8 +102,8 @@ final class Places
     }
 
     /**
-     * @param list<int|string>               $path
-     * @param array<array-key, list<string>> $places
+     * @param list<int|string>                         $path
+     * @param array<array-key, non-empty-list<string>> $places
      *
      * @return list<int|string>
      */

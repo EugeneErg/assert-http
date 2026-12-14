@@ -65,7 +65,9 @@ final class AttributesTest extends TestCase
 
         yield 'header, exploded' => [static fn(): Location => new Header(explode: true), 'header', Style::Simple, true];
 
-        yield 'cookie' => [static fn(): Location => new Cookie(), 'cookie', Style::Form, true];
+        yield 'cookie' => [static fn(): Location => new Cookie(), 'cookie', Style::Form, false];
+
+        yield 'cookie, exploded' => [static fn(): Location => new Cookie(explode: true), 'cookie', Style::Form, true];
     }
 
     public function testAName(): void

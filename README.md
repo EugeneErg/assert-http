@@ -75,7 +75,22 @@ A list or an object is written as OpenAPI writes it; the style and `explode` tak
 | `#[Header]` (simple) | `3,4,5` (or the header three times) | `role,admin,firstName,Alex` |
 | `#[Cookie]` | `3,4,5` | `role,admin,firstName,Alex` |
 
-A field is an object when its type is a class of yours, or an array in the deepObject style; a list when it is an array; one value otherwise. The query is read as it was sent, so a name repeated keeps every value.
+A field is an object when its type is a class of yours, or an array in the deepObject style; a list when it is an array; one value otherwise. Each part takes the styles OpenAPI gives it — a path simple, label or matrix; a query form, spaceDelimited, pipeDelimited or deepObject; a header simple; a cookie form or cookie, a list or an object in one value (`explode` is false for a cookie, and a cookie list exploded is refused) — and a style that cannot write its field is a `LogicException` when the class is first read or written: deepObject of one value, spaceDelimited or pipeDelimited of one value or exploded, a list of objects in a query (send it in the body). The query is read as it was sent, so a name repeated keeps every value.
+
+## Problems
+
+An answer to a request that breaks the rules or cannot be read is a `Problems\Problem` (RFC 9457, `application/problem+json`): `title`, `status`, `type` (`about:blank`), `detail`, `instance`, and `errors` where fields broke rules — each a `Problems\Error` of `in` (body, query, path, header, cookie), a JSON Pointer within it, the code of the rule and its message:
+
+```php
+$input->hydrate(ShowOrders::class, fn (array $violations, Problem $problem) => new MyHttpException($problem));
+// {"title": "Unprocessable Content", "status": 422, ..., "errors": [{"in": "query", "pointer": "/page", "code": "greaterThan", "detail": "query.page must be greater than 0"}]}
+```
+
+`Problem::unreadable($why)` is the 400 of a body not in its format, without errors. Its empty members are left out, not written as null (`#[OmitNulls]`, which any class of yours can take too). The adapters write it; being a class with attributes, its schema comes from it as any other.
+
+## Responses a controller chooses
+
+`#[Responds(OrderView::class, 201)]` on a method, as many as it gives (200 when only the class is named), `#[Responds(status: 204)]` for one without a body: what the document of the route says and what an adapter checks the controller returned against. The answers to a request that breaks the rules, cannot be read or is not let in are not declared.
 
 ## Writing a request or a response
 

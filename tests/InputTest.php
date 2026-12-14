@@ -35,11 +35,15 @@ use EugeneErg\AssertHttp\Fields;
 use EugeneErg\AssertHttp\Parameters;
 use EugeneErg\AssertHttp\Places;
 use EugeneErg\AssertHttp\Resolvers\Attachments;
+use EugeneErg\AssertHttp\Problems\Error;
+use EugeneErg\AssertHttp\Problems\Problem;
 
 /**
  * @internal
  */
 #[CoversClass(Input::class)]
+#[UsesClass(Problem::class)]
+#[UsesClass(Error::class)]
 #[CoversClass(Fields::class)]
 #[CoversClass(Places::class)]
 #[CoversClass(Decoded::class)]
@@ -114,7 +118,7 @@ final class InputTest extends TestCase
         $input = new Input(
             ['parts' => '.a,b'],
             'int=5&float=1.5&bool=false&yes=1&no=0&either=5&number=1e3&kind=2&color=1&nothing=1&since=2026-01-01'
-                . '&anything=5&untyped=5&ids=1,,3&ranges=x&plain=1&range[min]=2&range[max]=&filter[a]=1&q=find&count=3',
+                . '&anything=5&untyped=5&ids=1,,3&plain=1&range[min]=2&range[max]=&filter[a]=1&q=find&count=3',
             ['X-Tags' => ['a', ' b']],
             ['flags' => 'x,y'],
         );
@@ -134,7 +138,6 @@ final class InputTest extends TestCase
             'anything' => '5',
             'untyped' => '5',
             'ids' => [1, null, 3],
-            'ranges' => ['x'],
             'plain' => ['1'],
             'range' => ['min' => 2, 'max' => null],
             'q' => 'find',

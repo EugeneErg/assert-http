@@ -12,6 +12,14 @@
     "mutators": {
         "@default": true,
         // a stream is its content as a string anyway: the casts only tell the types
+        // the alternatives of one violation are about the same value, so the first tells where it was
+        "IncrementInteger": {
+            "ignore": ["EugeneErg\\AssertHttp\\Places::errors"]
+        },
+        // a member of a class is declared by it: the parameter of a constructor has its class
+        "NullSafePropertyCall": {
+            "ignore": ["EugeneErg\\AssertHttp\\Parameters::shape"]
+        },
         "CastString": {
             "ignore": ["EugeneErg\\AssertHttp\\Files::part"]
         }
