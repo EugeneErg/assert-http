@@ -14,8 +14,12 @@ use LogicException;
  *
  *     #[Responds(OrderView::class, 201)]
  *     #[Responds(status: 404)]
+ *
+ * On a method of a controller, or on a closure a route calls:
+ *
+ *     Route::get('/orders/{id}', #[Responds(OrderView::class)] fn(ShowOrder $query) => new Reply(...))->name('orders.show');
  */
-#[Attribute(Attribute::TARGET_METHOD | Attribute::IS_REPEATABLE)]
+#[Attribute(Attribute::TARGET_METHOD | Attribute::TARGET_FUNCTION | Attribute::IS_REPEATABLE)]
 final readonly class Responds
 {
     public int $status;
