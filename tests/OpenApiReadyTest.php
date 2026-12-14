@@ -21,6 +21,9 @@ use EugeneErg\AssertHttp\Tests\Fixtures\Odd;
 use EugeneErg\AssertHttp\Tests\Fixtures\Order;
 use EugeneErg\AssertHttp\Tests\Fixtures\Search;
 use LogicException;
+use ReflectionAttribute;
+use ReflectionException;
+use ReflectionFunction;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -236,6 +239,19 @@ final class OpenApiReadyTest extends TestCase
         yield 'too high' => [null, 600, '600 is not a status of a response.'];
 
         yield 'no such class' => ['Nowhere\Thing', 200, 'There is no class Nowhere\Thing to respond with.'];
+    }
+
+    /**
+     * @throws ReflectionException
+     */
+    public function testRespondsOnAClosure(): void
+    {
+        $closure = #[Responds(Order::class, 201)] #[Responds(status: 404)] static fn(): null => null;
+
+        self::assertEquals(
+            [new Responds(Order::class, 201), new Responds(status: 404)],
+            array_map(static fn(ReflectionAttribute $attribute): object => $attribute->newInstance(), (new ReflectionFunction($closure))->getAttributes(Responds::class)),
+        );
     }
 
     public function testRespondsNamesSomething(): void
