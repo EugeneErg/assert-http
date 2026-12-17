@@ -85,6 +85,10 @@ final class AnswersTest extends TestCase
 
         yield 'a reply of a class of the framework' => ['framework', []];
 
+        yield 'a reply of the framework that may be null' => ['maybeFramework', []];
+
+        yield 'mixed' => ['anything', []];
+
         yield 'a class there is not' => ['nowhere', []];
     }
 

@@ -47,13 +47,6 @@ final class Answers
             return [new Responds(status: $status ?? 204)];
         }
 
-        if ($type->allowsNull()) {
-            throw new LogicException(\sprintf(
-                '%s may return null, which answers nothing: return a class, or void, or declare #[Responds].',
-                self::name($action),
-            ));
-        }
-
         $answers = [];
 
         foreach (Fields::names($type) as $class) {
@@ -62,6 +55,14 @@ final class Answers
             }
 
             $answers[] = new Responds($class, self::status((new ReflectionClass($class))->getAttributes(Status::class)) ?? $status ?? 200);
+        }
+
+        // an action of this library only: a nullable reply of the framework (?Response) is not refused
+        if ($answers !== [] && $type->allowsNull()) {
+            throw new LogicException(\sprintf(
+                '%s may return null, which answers nothing: return a class, or void, or declare #[Responds].',
+                self::name($action),
+            ));
         }
 
         return $answers;
