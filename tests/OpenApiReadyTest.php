@@ -21,9 +21,9 @@ use EugeneErg\AssertHttp\Tests\Fixtures\Odd;
 use EugeneErg\AssertHttp\Tests\Fixtures\Order;
 use EugeneErg\AssertHttp\Tests\Fixtures\Search;
 use LogicException;
-use ReflectionAttribute;
 use ReflectionException;
 use ReflectionFunction;
+use stdClass;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -248,10 +248,46 @@ final class OpenApiReadyTest extends TestCase
     {
         $closure = #[Responds(Order::class, 201)] #[Responds(status: 404)] static fn(): null => null;
 
-        self::assertEquals(
-            [new Responds(Order::class, 201), new Responds(status: 404)],
-            array_map(static fn(ReflectionAttribute $attribute): object => $attribute->newInstance(), (new ReflectionFunction($closure))->getAttributes(Responds::class)),
-        );
+        self::assertEquals([new Responds(Order::class, 201), new Responds(status: 404)], Responds::of(new ReflectionFunction($closure)));
+        self::assertSame([], Responds::of(new ReflectionFunction(static fn(): null => null)));
+    }
+
+    #[DataProvider('provideTheCheckOfRespondsCases')]
+    public function testTheCheckOfResponds(object $data, int $status, ?string $refused): void
+    {
+        $declared = [new Responds(status: 404), new Responds(Order::class, 201)];
+
+        if ($refused !== null) {
+            $this->expectExceptionObject(new LogicException($refused));
+        }
+
+        Responds::check($declared, $data, $status, 'App\OrderController::show');
+
+        self::assertSame([false, true], [$declared[0]->accepts($data, $status), $declared[1]->accepts($data, $status)]);
+    }
+
+    /**
+     * @return iterable<string, array{object, int, ?string}>
+     */
+    public static function provideTheCheckOfRespondsCases(): iterable
+    {
+        $refused = static fn(string $class, int $status): string => 'App\OrderController::show answered ' . $class . ' with ' . $status . ', which no #[Responds] of it declares: add #[Responds(' . $class . '::class, ' . $status . ')].';
+        $order = new Order(1, 'r', 'n');
+
+        yield 'declared' => [$order, 201, null];
+
+        yield 'another status' => [$order, 200, $refused(Order::class, 200)];
+
+        yield 'another class' => [new stdClass(), 201, $refused(stdClass::class, 201)];
+
+        yield 'a status without a body' => [$order, 404, $refused(Order::class, 404)];
+    }
+
+    public function testNothingDeclared(): void
+    {
+        $this->expectExceptionObject(new LogicException('The controller answered stdClass with 200, which no #[Responds] of it declares: add #[Responds(stdClass::class, 200)].'));
+
+        Responds::check([], new stdClass(), 200, 'The controller');
     }
 
     public function testRespondsNamesSomething(): void

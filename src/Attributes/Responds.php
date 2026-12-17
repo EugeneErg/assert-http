@@ -6,6 +6,8 @@ namespace EugeneErg\AssertHttp\Attributes;
 
 use Attribute;
 use LogicException;
+use ReflectionAttribute;
+use ReflectionFunctionAbstract;
 
 /**
  * A response a controller chooses to give, for the document and for the check of what it returns: the class of
@@ -49,5 +51,47 @@ final readonly class Responds
         }
 
         $this->status = $status;
+    }
+
+    /**
+     * The responses a controller declares.
+     *
+     * @return list<self>
+     */
+    public static function of(ReflectionFunctionAbstract $controller): array
+    {
+        return array_map(static fn(ReflectionAttribute $attribute): self => $attribute->newInstance(), $controller->getAttributes(self::class));
+    }
+
+    /**
+     * Whether this is the response of data given with a status: the same status and an instance of the class.
+     */
+    public function accepts(object $data, int $status): bool
+    {
+        return $status === $this->status && $this->class !== null && $data instanceof $this->class;
+    }
+
+    /**
+     * Data a controller answered with, and its status, are among the responses it declares: so the document of
+     * its route says what it answers. The adapters check this in debug.
+     *
+     * @param iterable<self> $declared
+     *
+     * @throws LogicException data none of them accepts, naming the attribute to add
+     */
+    public static function check(iterable $declared, object $data, int $status, string $controller): void
+    {
+        foreach ($declared as $responds) {
+            if ($responds->accepts($data, $status)) {
+                return;
+            }
+        }
+
+        throw new LogicException(\sprintf(
+            '%s answered %s with %d, which no #[Responds] of it declares: add #[Responds(%2$s::class, %3$d)].',
+            $controller,
+            $data::class,
+            $status,
+        ));
     }
 }
