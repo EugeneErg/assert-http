@@ -90,7 +90,7 @@ $input->hydrate(ShowOrders::class, fn (array $violations, Problem $problem) => n
 
 ## Responses a controller chooses
 
-`#[Responds(OrderView::class, 201)]` on a method or a closure a route calls, as many as it gives (200 when only the class is named), `#[Responds(status: 204)]` for one without a body: what the document of the route says and what an adapter checks the controller returned against. The answers to a request that breaks the rules, cannot be read or is not let in are not declared.
+`#[Responds(OrderView::class, 201)]` on a method or a closure a route calls, as many as it gives (200 when only the class is named), `#[Responds(status: 204)]` for one without a body: what the document of the route says and what an adapter checks the controller returned against. The answers to a request that breaks the rules, cannot be read or is not let in are not declared. `Responds::of($reflection)` reads them off a controller, `Responds::check($declared, $data, $status, $name)` is the check the adapters run in debug.
 
 ## Writing a request or a response
 
