@@ -92,6 +92,42 @@ $input->hydrate(ShowOrders::class, fn (array $violations, Problem $problem) => n
 
 `#[Responds(OrderView::class, 201)]` on a method or a closure a route calls, as many as it gives (200 when only the class is named), `#[Responds(status: 204)]` for one without a body: what the document of the route says and what an adapter checks the controller returned against. The answers to a request that breaks the rules, cannot be read or is not let in are not declared. `Responds::of($reflection)` reads them off a controller, `Responds::check($declared, $data, $status, $name)` is the check the adapters run in debug.
 
+## Answers in the type of an action
+
+An action may answer with what it returns, with no `#[Responds]`: its return type is the class of the body, 200, and PHP keeps it so.
+
+```php
+public function show(ShowOrder $query): OrderView        // 200
+
+#[Status(201)]
+public function store(StoreOrder $order): OrderView      // 201: a class of data shared, the status on the action
+
+public function queue(QueueOrder $order): Queued         // 202, as #[Status(202)] on the class Queued says
+
+public function delete(DeleteOrder $order): void         // 204
+```
+
+The status of a class wins over that of the action; a return type that may be null is refused. `Answers::of($reflection, $replies)` reads them, with the classes the framework answers by itself (`Response`, `Reply`) left to `#[Responds]`.
+
+## Failures
+
+An error of the client is an exception of a status of its class, answered as a Problem; the `@throws` of an action tells which, and the document says them. Under the checked exceptions of PHPStan the `@throws` is complete.
+
+```php
+#[Status(404)]
+final class OrderNotFound extends FailureException {}
+
+/**
+ * @throws OrderNotFound
+ */
+public function show(ShowOrder $query): OrderView
+{
+    throw new OrderNotFound('Order 7 is not found.');    // 404, {"title": "Not Found", "detail": "Order 7 is not found.", ...}
+}
+```
+
+The message is the detail, the title the reason phrase of the status. An exception that extends another already implements `Failure` and its `problem()`. `Failures::of($reflection)` reads them by the names the file imports; `Failures::status($class)` refuses a class of no status or of one below 400.
+
 ## Writing a request or a response
 
 The same attributes write an object: each field where it goes, in its style, a null left out.

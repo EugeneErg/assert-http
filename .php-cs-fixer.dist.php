@@ -38,6 +38,8 @@ return (new Config())
     ->setFinder(
         (new Finder())
             ->in([__DIR__ . '/src', __DIR__ . '/tests'])
+            // the names of @throws as a file may write them, which the fixer would import
+            ->notPath('Fixtures/Bracketed.php')
             ->append([__FILE__]),
     )
 ;
