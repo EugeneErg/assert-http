@@ -115,7 +115,7 @@ The body is JSON by default; give the writer another encoder: `new Form()`, `new
 $answer = (new Psr\ResponseReader())->read($response)->hydrate(Customer::class);
 ```
 
-A framework of your own is four small classes: a `ReadsRequests` of its request, a `WritesResponses` of its response, and for its client a `WritesRequests` and a `ReadsResponses`. `Decoders::read()` decodes a body by its Content-Type and `Decoders::parsed()` tells a form the server parsed itself; `Output` gives the headers and the content.
+A framework of your own is four small classes: a `ReadsRequests` of its request, a `WritesResponses` of its response, and for its client a `WritesRequests` and a `ReadsResponses`. `Decoders::read()` decodes a body by its Content-Type and `Decoders::parsed()` tells a form the server parsed itself; `Output` gives the headers and the content. For the document of its routes a `ReadsRequests` says the media types it `consumes()` (`Decoders::consumed()`), a `WritesResponses` the one it `produces()`; `Files::taken($class)` tells a request class whose body is multipart/form-data.
 
 ## Bodies and formats of your own
 

@@ -49,6 +49,16 @@ final readonly class Decoders
     }
 
     /**
+     * The media types a reader reads a body in: those of the decoders, and the forms a server parses.
+     *
+     * @return list<string>
+     */
+    public function consumed(): array
+    {
+        return array_values(array_unique([...$this->types(), 'application/x-www-form-urlencoded', 'multipart/form-data']));
+    }
+
+    /**
      * A body by its Content-Type: decoded, the text itself when no decoder reads it, nothing when empty.
      *
      * @throws UnreadableInput a body not in its format

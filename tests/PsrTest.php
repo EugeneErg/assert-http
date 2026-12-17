@@ -177,6 +177,9 @@ final class PsrTest extends TestCase
         self::assertSame(['X-A' => ['1'], 'Content-Type' => ['text/plain; charset=utf-8'], 'Set-Cookie' => ['a=x%20y', 'b=2']], $response->getHeaders());
         self::assertSame('hi', (string) $response->getBody());
 
+        self::assertSame(['text/plain; charset=utf-8', 'application/json'], [(new ResponseWriter($factory, $factory, new Text()))->produces(), (new ResponseWriter($factory, $factory))->produces()]);
+        self::assertSame(['application/json', 'application/x-www-form-urlencoded', 'multipart/form-data'], (new RequestReader())->consumes());
+
         $empty = (new ResponseWriter($factory, $factory))->write(new Output());
 
         self::assertSame([[], 200, ''], [$empty->getHeaders(), $empty->getStatusCode(), (string) $empty->getBody()]);

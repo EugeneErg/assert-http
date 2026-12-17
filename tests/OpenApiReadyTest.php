@@ -31,6 +31,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Fields;
+use EugeneErg\AssertHttp\Files;
 use EugeneErg\AssertHttp\Formats\Form;
 use EugeneErg\AssertHttp\Formats\Json;
 use EugeneErg\AssertHttp\Parameters;
@@ -59,6 +60,7 @@ use EugeneErg\AssertHttp\Attributes\OmitNulls;
 #[CoversClass(Cookie::class)]
 #[CoversClass(Decoders::class)]
 #[CoversClass(Fields::class)]
+#[CoversClass(Files::class)]
 #[CoversClass(Output::class)]
 #[UsesClass(Input::class)]
 #[UsesClass(Writing::class)]
@@ -311,7 +313,43 @@ final class OpenApiReadyTest extends TestCase
 
     public function testTheTypesOfDecoders(): void
     {
-        self::assertSame(['text/csv', 'application/json', 'application/x-www-form-urlencoded'], (new Decoders())->with('text/csv', new Fixtures\Csv())->types());
+        $decoders = (new Decoders())->with('text/csv', new Fixtures\Csv());
+
+        self::assertSame(['text/csv', 'application/json', 'application/x-www-form-urlencoded'], $decoders->types());
+        self::assertSame(['text/csv', 'application/json', 'application/x-www-form-urlencoded', 'multipart/form-data'], $decoders->consumed());
+    }
+
+    /**
+     * @param class-string $class
+     */
+    #[DataProvider('provideFilesTakenCases')]
+    public function testFilesTaken(string $class, bool $taken): void
+    {
+        self::assertSame($taken, Files::taken($class));
+    }
+
+    /**
+     * @return iterable<string, array{class-string, bool}>
+     */
+    public static function provideFilesTakenCases(): iterable
+    {
+        yield 'none' => [Order::class, false];
+
+        yield 'a file' => [Fixtures\Photo::class, true];
+
+        yield 'a list of files' => [Fixtures\Album::class, true];
+
+        yield 'in a list of classes' => [Fixtures\MediaGroup::class, true];
+
+        yield 'in a class held' => [Fixtures\Post::class, true];
+
+        yield 'a class that holds itself' => [Fixtures\Tree::class, false];
+
+        yield 'classes that hold each other' => [Fixtures\Ping::class, false];
+
+        yield 'a file among the rules of each' => [Fixtures\Pair::class, true];
+
+        yield 'a file among types' => [Fixtures\Note::class, true];
     }
 
     /**
