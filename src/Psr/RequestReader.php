@@ -34,4 +34,10 @@ final readonly class RequestReader implements ReadsRequests
 
         return new Input($path, $request->getUri()->getQuery(), $request->getHeaders(), $cookies, $body, $content === null || $content->textual, $files);
     }
+
+    #[Override]
+    public function consumes(): array
+    {
+        return $this->decoders->consumed();
+    }
 }

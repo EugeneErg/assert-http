@@ -19,4 +19,9 @@ interface WritesResponses
      * @throws LogicException data the format cannot hold
      */
     public function write(Output $output, int $status = 200): object;
+
+    /**
+     * The media type a body is written in, for the document: "application/json".
+     */
+    public function produces(): string;
 }

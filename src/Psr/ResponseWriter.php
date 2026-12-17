@@ -39,4 +39,10 @@ final readonly class ResponseWriter implements WritesResponses
 
         return $content === null ? $response : $response->withBody($this->streams->createStream($content));
     }
+
+    #[Override]
+    public function produces(): string
+    {
+        return $this->encoder->type();
+    }
 }

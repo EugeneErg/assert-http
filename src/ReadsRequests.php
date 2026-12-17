@@ -18,4 +18,11 @@ interface ReadsRequests
      * @throws UnreadableInput a body not in the format of its Content-Type
      */
     public function read(object $request, array $path = []): Input;
+
+    /**
+     * The media types a body is read in, for the document: those of the decoders and the forms a server parses.
+     *
+     * @return list<string>
+     */
+    public function consumes(): array;
 }

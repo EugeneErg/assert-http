@@ -7,6 +7,9 @@ namespace EugeneErg\AssertHttp;
 use Psr\Http\Message\UploadedFileInterface;
 use LogicException;
 use RuntimeException;
+use EugeneErg\Assert\Attributes\Each;
+use ReflectionParameter;
+use ReflectionProperty;
 use SplFileInfo;
 use finfo;
 
@@ -21,6 +24,50 @@ final class Files
     {
         // instanceof of an interface that is not installed is false, not an error
         return $value instanceof SplFileInfo || $value instanceof UploadedFileInterface;
+    }
+
+    /**
+     * Whether a class takes a file anywhere in its fields, in a class it holds or a list of them: its body is then
+     * multipart/form-data.
+     *
+     * @param class-string       $class
+     * @param list<class-string> $seen  the classes on the way to it, for a class that holds itself
+     */
+    public static function taken(string $class, array $seen = []): bool
+    {
+        foreach (Fields::of($class) as [, $member]) {
+            foreach ([...Fields::names($member->getType()), ...self::each($member)] as $name) {
+                if (is_a($name, SplFileInfo::class, true) || is_a($name, UploadedFileInterface::class, true)) {
+                    return true;
+                }
+
+                if (Fields::buildable($name) && !\in_array($name, [$class, ...$seen], true) && self::taken($name, [$class, ...$seen])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The classes #[Each] names on a member: a list of files is #[Each(UploadedFileInterface::class)].
+     *
+     * @return list<string>
+     */
+    private static function each(ReflectionParameter|ReflectionProperty $member): array
+    {
+        $names = [];
+
+        foreach ($member->getAttributes(Each::class) as $attribute) {
+            foreach ($attribute->newInstance()->rules as $rule) {
+                if (\is_string($rule)) {
+                    $names[] = $rule;
+                }
+            }
+        }
+
+        return $names;
     }
 
     /**
