@@ -55,6 +55,13 @@ abstract class Shop
 
     abstract public function maybe(): ?Order;
 
+    /**
+     * @return null|ArrayObject<int, string>
+     */
+    abstract public function maybeFramework(): ?ArrayObject;
+
+    abstract public function anything(): mixed;
+
     abstract public function text(): string;
 
     abstract public function stringable(): Stringable;
