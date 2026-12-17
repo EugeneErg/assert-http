@@ -1,0 +1,7 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\AssertHttp\Tests\Fixtures;
+
+trait ShopTrait {}
