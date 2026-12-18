@@ -74,17 +74,16 @@ final class Places
         }
 
         $arguments = $violation->arguments;
-        $paths = [];
+        $paths = array_map(static fn(array $path): array => self::path($path, $places), $violation->paths);
 
-        foreach ($violation->paths as $argument => $path) {
-            $paths[$argument] = self::path($path, $places);
-
+        // the subject lies at the path of the violation, the other arguments that name a value at theirs
+        foreach (($violation->path === [] ? [] : ['subject' => $violation->path]) + $violation->paths as $argument => $path) {
             $text = $arguments[$argument] ?? '';
             $label = self::label($path);
 
             // the name the path made, after "length of" or alone; a name of a translation stays as it is
             if ($text === $label || str_ends_with($text, ' of ' . $label)) {
-                $arguments[$argument] = substr($text, 0, -\strlen($label)) . self::label($paths[$argument]);
+                $arguments[$argument] = substr($text, 0, -\strlen($label)) . self::label(self::path($path, $places));
             }
         }
 
