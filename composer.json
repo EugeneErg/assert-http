@@ -2,7 +2,13 @@
     "name": "eugene-erg/assert-http",
     "description": "HTTP for eugene-erg/assert: the fields of a class read from and written to the path, the query, the headers, the cookies and the body, in the styles of OpenAPI; PSR-7, and interfaces for the adapters of frameworks",
     "type": "library",
+    "homepage": "https://eugeneerg.github.io/docs/assert/",
     "license": "MIT",
+    "support": {
+        "docs": "https://eugeneerg.github.io/docs/assert/",
+        "issues": "https://github.com/EugeneErg/assert-http/issues",
+        "source": "https://github.com/EugeneErg/assert-http"
+    },
     "keywords": [
         "validation",
         "assert",
@@ -13,7 +19,7 @@
     ],
     "require": {
         "php": "^8.3",
-        "eugene-erg/assert": "^0.24"
+        "eugene-erg/assert": "^0.24 || ^1.0"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.95",

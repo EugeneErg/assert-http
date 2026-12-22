@@ -200,4 +200,8 @@ A file of a form is an `SplFileInfo` or an uploaded file of PSR-7, checked by th
 
 ## Requirements
 
-PHP 8.3+, eugene-erg/assert 0.18.1+. psr/http-message for the readers of PSR-7, psr/http-factory for its writers.
+PHP 8.3+, eugene-erg/assert 0.24 or 1.x. psr/http-message for the readers of PSR-7, psr/http-factory for its writers.
+
+## License
+
+[MIT](LICENSE)
