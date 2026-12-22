@@ -78,6 +78,22 @@ final class Fields
     }
 
     /**
+     * Whether the class refuses the keys of no field: #[Keys(extra: false)].
+     *
+     * @param class-string $class
+     *
+     * @internal
+     */
+    public static function closed(string $class): bool
+    {
+        foreach ((new ReflectionClass($class))->getAttributes(Keys::class) as $attribute) {
+            return !$attribute->newInstance()->extra;
+        }
+
+        return false;
+    }
+
+    /**
      * A value of the request in the type of the member: strings to the scalars it takes, an array to the fields
      * of its class or to the elements its #[Each] names.
      *

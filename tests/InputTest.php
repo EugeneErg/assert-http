@@ -8,6 +8,8 @@ use EugeneErg\Assert\ValidationException;
 use EugeneErg\Assert\Violation;
 use EugeneErg\AssertHttp\Input;
 use EugeneErg\AssertHttp\Tests\Fixtures\Batch;
+use EugeneErg\AssertHttp\Tests\Fixtures\Closed;
+use EugeneErg\AssertHttp\Tests\Fixtures\ClosedBatch;
 use EugeneErg\AssertHttp\Tests\Fixtures\MediaGroup;
 use EugeneErg\AssertHttp\Tests\Fixtures\Order;
 use EugeneErg\AssertHttp\Tests\Fixtures\Photo;
@@ -334,6 +336,26 @@ final class InputTest extends TestCase
 
         self::assertSame(['x-tags' => ['a'], '7' => ['seven']], $input->headers);
         self::assertSame([7 => 'seven', 'box' => ['min' => 1, 'max' => 2], 'tags' => ['a']], $input->data(Search::class));
+    }
+
+    /**
+     * @throws ValidationException
+     * @throws UnreadableInput
+     */
+    public function testKeysOfTheBodyNoFieldTakes(): void
+    {
+        self::assertSame(
+            [['prioritty must not exist', ['prioritty']]],
+            self::violations(static fn() => (new Input(body: ['order_id' => 'a', 'prioritty' => 'high']))->hydrate(Closed::class)),
+        );
+        // the query may hold more; a key of the body does not stand for a field of the query
+        self::assertEquals(new Closed('a'), (new Input(query: 'utm_source=x', body: ['order_id' => 'a', 'page' => 5]))->hydrate(Closed::class));
+        self::assertEquals(new Closed('a', 2), (new Input(query: 'page=2', body: ['order_id' => 'a']))->hydrate(Closed::class));
+        // the whole body is the field's
+        self::assertEquals(new ClosedBatch(['x' => 1]), (new Input(body: ['x' => 1]))->hydrate(ClosedBatch::class));
+        // a class that takes any key is not given them
+        self::assertSame(['ranges' => ['a' => 1]], (new Input(body: ['a' => 1]))->data(Batch::class));
+        self::assertSame(['size' => 5], (new Input(body: ['size' => 5, 'other' => 1]))->data(Slot::class));
     }
 
     public function testNoBody(): void

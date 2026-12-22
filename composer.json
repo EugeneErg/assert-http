@@ -13,7 +13,7 @@
     ],
     "require": {
         "php": "^8.3",
-        "eugene-erg/assert": "^0.20 || ^0.21 || ^0.22"
+        "eugene-erg/assert": "^0.23"
     },
     "require-dev": {
         "friendsofphp/php-cs-fixer": "^3.95",
