@@ -1,0 +1,12 @@
+# What of assert-http reads data as a class, for the rule of eugene-erg/assert about elements only the PHPDoc names.
+parameters:
+    assert:
+        marks:
+            - EugeneErg\AssertHttp\Attributes\Body
+            - EugeneErg\AssertHttp\Attributes\Decoded
+            - EugeneErg\AssertHttp\Attributes\FromRequest
+            - EugeneErg\AssertHttp\Attributes\Location
+            - EugeneErg\AssertHttp\Attributes\Resolved
+        readers:
+            - EugeneErg\AssertHttp\Input::data
+            - EugeneErg\AssertHttp\Input::hydrate

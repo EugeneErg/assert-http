@@ -1,11 +1,15 @@
 includes:
     - vendor/phpstan/phpstan/conf/bleedingEdge.neon
+    - extension.neon
 
 parameters:
     level: max
     paths:
         - src
         - tests
+    excludePaths:
+        # lists the rule is to report: read by its test
+        - tests/PHPStan/data
     tmpDir: var/phpstan
 
     treatPhpDocTypesAsCertain: false
