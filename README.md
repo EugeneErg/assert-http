@@ -40,6 +40,8 @@ A key of the body no field takes is let by. `#[A\Keys(extra: false)]` on the cla
 
 A class marked `#[FromRequest]` is what a controller takes as it is: the adapters of the frameworks read and check it from the request the controller gets.
 
+PHPStan knows these classes: with [phpstan/extension-installer](https://github.com/phpstan/extension-installer) the [rule of Assert](https://github.com/EugeneErg/Assert#phpstan) reports in them a `list<Line>` only the PHPDoc names, whose elements would stay arrays without `#[A\Each(Line::class)]`. Without the installer, include `extension.neon` of this package after the one of eugene-erg/assert.
+
 ## The types of the fields
 
 The path, the query, the headers, the cookies and a form are text. A field makes its string what it is: `"5"` an int, `"1.5"` a float, `"true"` and `"1"` true, `"false"` and `"0"` false, `""` null where null is taken, a value of a backed enum its int. A field that takes a string keeps it: `"007"` stays `"007"`. The elements of a list are made the type its `#[A\Each(new A\Type('int'))]` or `#[A\Each(Line::class)]` names; the fields of a class, their own types. JSON tells its types itself and is taken as it is.
