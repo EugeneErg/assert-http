@@ -122,8 +122,11 @@ final readonly class Input
         $data = [];
         $places = [];
         $body = \is_array($this->body) ? $this->body : [];
+        $keys = [];
+        $whole = false;
 
         foreach (Fields::of($class) as [$key, $member]) {
+            $keys[$key] = $key;
             $location = self::attribute($member, Location::class);
             $textual = $location !== null || $this->textual;
 
@@ -132,6 +135,7 @@ final readonly class Input
                 $places[$key] = [$location->in(), $name];
                 $value = $this->parameter($location, $name, Parameters::shape($member, $location));
             } elseif (self::attribute($member, Body::class) !== null) {
+                $whole = true;
                 $places[$key] = ['body'];
                 $value = $this->body;
 
@@ -161,6 +165,11 @@ final readonly class Input
             $resolved = self::attribute($member, Resolved::class);
             $value = $resolved === null ? $value : (new ($resolved->resolver)())->resolve($value, $this);
             $data[$key] = $textual ? Fields::typed($value, $member) : $value;
+        }
+
+        // the keys of the body no field takes, for the rules to refuse; never one a field reads elsewhere
+        if (!$whole && Fields::closed($class)) {
+            $data += array_diff_key($body, $keys);
         }
 
         return [$data, $places];

@@ -117,13 +117,15 @@ final class OpenApiReadyTest extends TestCase
     }
 
     /**
-     * @param class-string<Fixtures\DeepScalar|Fixtures\PipeExploded|Fixtures\QueryObjects|Fixtures\SpaceScalar> $class
+     * @param object $object with its field filled
      *
      * @throws UnreadableInput
      */
     #[DataProvider('provideStylesOfAFieldCases')]
-    public function testStylesOfAField(string $class, string $refused): void
+    public function testStylesOfAField(object $object, string $refused): void
     {
+        $class = $object::class;
+
         try {
             (new Input())->data($class);
             self::fail('read');
@@ -131,26 +133,32 @@ final class OpenApiReadyTest extends TestCase
             self::assertSame($class . $refused, $exception->getMessage());
         }
 
-        $object = new $class();
-        $object->id = $class === Fixtures\DeepScalar::class || $class === Fixtures\SpaceScalar::class ? 1 : [];
-
         $this->expectExceptionObject(new LogicException($class . $refused));
 
         Output::of($object);
     }
 
     /**
-     * @return iterable<string, array{class-string<Fixtures\DeepScalar|Fixtures\PipeExploded|Fixtures\QueryObjects|Fixtures\SpaceScalar>, string}>
+     * @return iterable<string, array{object, string}>
      */
     public static function provideStylesOfAFieldCases(): iterable
     {
-        yield 'deep, one value' => [Fixtures\DeepScalar::class, '::$id is no object: the style deepObject writes an object.'];
+        $deep = new Fixtures\DeepScalar();
+        $deep->id = 1;
+        $spaces = new Fixtures\SpaceScalar();
+        $spaces->id = 1;
+        $pipes = new Fixtures\PipeExploded();
+        $pipes->id = [];
+        $objects = new Fixtures\QueryObjects();
+        $objects->id = [];
 
-        yield 'spaces, one value' => [Fixtures\SpaceScalar::class, '::$id: the style spaceDelimited writes a list or an object in one value, not exploded.'];
+        yield 'deep, one value' => [$deep, '::$id is no object: the style deepObject writes an object.'];
 
-        yield 'pipes, exploded' => [Fixtures\PipeExploded::class, '::$id: the style pipeDelimited writes a list or an object in one value, not exploded.'];
+        yield 'spaces, one value' => [$spaces, '::$id: the style spaceDelimited writes a list or an object in one value, not exploded.'];
 
-        yield 'a list of objects' => [Fixtures\QueryObjects::class, '::$id is a list of objects: a parameter cannot write one; send it in the body.'];
+        yield 'pipes, exploded' => [$pipes, '::$id: the style pipeDelimited writes a list or an object in one value, not exploded.'];
+
+        yield 'a list of objects' => [$objects, '::$id is a list of objects: a parameter cannot write one; send it in the body.'];
     }
 
     /**

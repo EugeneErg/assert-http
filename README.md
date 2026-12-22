@@ -36,6 +36,8 @@ $orders = $input->hydrate(ShowOrders::class);
 
 A field with `#[Path]`, `#[Query]`, `#[Header]` or `#[Cookie]` is read there, by its key or the name given. `#[Body]` takes the whole body (a list, a text). Any other field is a key of the body; `#[A\From]` and `#[A\Keys]` of Assert name the keys.
 
+A key of the body no field takes is let by. `#[A\Keys(extra: false)]` on the class refuses it, "prioritty must not exist": good for a request of your own clients, not for the answer of an API, which may add fields any day. It is about the body: a parameter of the query, a header or a cookie no field reads is never refused, nor is a body `#[Body]` takes whole. A form with fields of the framework in it (`_token`, `_method`) needs them in the class, or no `extra: false`.
+
 A class marked `#[FromRequest]` is what a controller takes as it is: the adapters of the frameworks read and check it from the request the controller gets.
 
 ## The types of the fields
