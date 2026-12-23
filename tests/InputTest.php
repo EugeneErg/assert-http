@@ -14,6 +14,7 @@ use EugeneErg\AssertHttp\Tests\Fixtures\MediaGroup;
 use EugeneErg\AssertHttp\Tests\Fixtures\Order;
 use EugeneErg\AssertHttp\Tests\Fixtures\Photo;
 use EugeneErg\AssertHttp\Tests\Fixtures\Range;
+use EugeneErg\AssertHttp\Tests\Fixtures\Ranged;
 use EugeneErg\AssertHttp\Tests\Fixtures\Refused;
 use EugeneErg\AssertHttp\Tests\Fixtures\Search;
 use EugeneErg\AssertHttp\Tests\Fixtures\Slot;
@@ -233,7 +234,7 @@ final class InputTest extends TestCase
      */
     public function testAnObjectOfTheDeepObjectStyle(): void
     {
-        self::assertEquals(new Range(2), (new Input([], 'range[min]=2'))->hydrate(Search::class)->range);
+        self::assertEquals(new Range(2), (new Input([], 'range[min]=2'))->hydrate(Ranged::class)->range);
     }
 
     /**
