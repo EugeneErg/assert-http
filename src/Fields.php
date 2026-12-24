@@ -8,6 +8,7 @@ use BackedEnum;
 use DateTimeInterface;
 use EugeneErg\Assert\Attributes\Each;
 use EugeneErg\Assert\Attributes\From;
+use EugeneErg\Assert\Attributes\FromData;
 use EugeneErg\Assert\Attributes\Keys;
 use EugeneErg\Assert\Attributes\Type;
 use ReflectionClass;
@@ -101,6 +102,13 @@ final class Fields
      */
     public static function typed(mixed $value, ReflectionParameter|ReflectionProperty $member): mixed
     {
+        $read = FromData::takes($member);
+
+        if ($read !== null) {
+            // the property names what reads it: the value is of the type that takes
+            return self::typed($value, $read);
+        }
+
         $type = $member->getType();
         $names = self::names($type);
 
@@ -136,7 +144,7 @@ final class Fields
     {
         foreach ($member->getAttributes(Each::class) as $attribute) {
             foreach ($attribute->newInstance()->rules as $rule) {
-                if (\is_string($rule) && self::buildable($rule)) {
+                if (\is_string($rule) && self::buildable($rule) && !self::isValue($rule)) {
                     return $rule;
                 }
             }
@@ -168,6 +176,30 @@ final class Fields
         }
 
         return $names;
+    }
+
+    /**
+     * Whether a parameter of the request holds the class in one value: its method of #[FromData] reads it.
+     *
+     * @internal
+     */
+    public static function isValue(string $name): bool
+    {
+        $read = class_exists($name) ? FromData::takes($name) : null;
+
+        return $read !== null && array_intersect(self::names($read->getType()), ['array', 'iterable']) === [];
+    }
+
+    /**
+     * The types a string is made for a member of the type: of a class with a method of #[FromData], those it takes.
+     *
+     * @return non-empty-list<string>
+     */
+    private static function read(string $name): array
+    {
+        $names = class_exists($name) ? self::names(FromData::takes($name)?->getType()) : [];
+
+        return $names === [] ? [$name] : $names;
     }
 
     /**
@@ -218,6 +250,8 @@ final class Fields
         foreach ($rules as $rule) {
             if (\is_string($rule)) {
                 $names[] = $rule;
+            } elseif ($rule instanceof FromData) {
+                array_push($names, ...self::names(FromData::takes($rule)->getType()));
             } elseif ($rule instanceof Type) {
                 array_push($names, ...explode('|', $rule->type));
             }
@@ -245,6 +279,8 @@ final class Fields
      */
     private static function scalar(string $value, array $names, bool $nullable): mixed
     {
+        // a class read from one value: what its method takes
+        $names = array_merge(...array_map(static fn(string $name): array => self::read($name), $names));
         $kinds = [];
 
         foreach ($names as $name) {
