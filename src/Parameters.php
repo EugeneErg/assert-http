@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\AssertHttp;
 
+use EugeneErg\Assert\Attributes\FromData;
 use EugeneErg\AssertHttp\Attributes\Cookie;
 use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Attributes\Style;
@@ -35,8 +36,9 @@ final class Parameters
      */
     public static function shape(ReflectionParameter|ReflectionProperty $member, Location $location): int
     {
-        $names = Fields::names($member->getType());
+        $names = Fields::names((FromData::takes($member) ?? $member)->getType());
         $shape = match (true) {
+            array_filter($names, Fields::isValue(...)) !== [] => self::SCALAR,
             array_filter($names, Fields::buildable(...)) !== [] => self::MAP,
             array_intersect($names, ['array', 'iterable']) === [] => self::SCALAR,
             default => $location->style === Style::DeepObject ? self::MAP : self::LIST,

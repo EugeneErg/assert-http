@@ -44,7 +44,7 @@ PHPStan knows these classes: with [phpstan/extension-installer](https://github.c
 
 ## The types of the fields
 
-The path, the query, the headers, the cookies and a form are text. A field makes its string what it is: `"5"` an int, `"1.5"` a float, `"true"` and `"1"` true, `"false"` and `"0"` false, `""` null where null is taken, a value of a backed enum its int. A field that takes a string keeps it: `"007"` stays `"007"`. The elements of a list are made the type its `#[A\Each(new A\Type('int'))]` or `#[A\Each(Line::class)]` names; the fields of a class, their own types. JSON tells its types itself and is taken as it is.
+The path, the query, the headers, the cookies and a form are text. A field makes its string what it is: `"5"` an int, `"1.5"` a float, `"true"` and `"1"` true, `"false"` and `"0"` false, `""` null where null is taken, a value of a backed enum its int. A field that takes a string keeps it: `"007"` stays `"007"`. The elements of a list are made the type its `#[A\Each(new A\Type('int'))]` or `#[A\Each(Line::class)]` names; the fields of a class, their own types. A class a method with `#[A\FromData]` makes of one value is that value in a parameter, of the type the method takes: `?price=5+EUR`. JSON tells its types itself and is taken as it is.
 
 A string that is not of the type stays a string, so the rules tell about it: `path.customer must be of type int, string given`.
 
@@ -79,7 +79,7 @@ A list or an object is written as OpenAPI writes it; the style and `explode` tak
 | `#[Header]` (simple) | `3,4,5` (or the header three times) | `role,admin,firstName,Alex` |
 | `#[Cookie]` | `3,4,5` | `role,admin,firstName,Alex` |
 
-A field is an object when its type is a class of yours, or an array in the deepObject style; a list when it is an array; one value otherwise. Each part takes the styles OpenAPI gives it — a path simple, label or matrix; a query form, spaceDelimited, pipeDelimited or deepObject; a header simple; a cookie form or cookie, a list or an object in one value (`explode` is false for a cookie, and a cookie list exploded is refused) — and a style that cannot write its field is a `LogicException` when the class is first read or written: deepObject of one value, spaceDelimited or pipeDelimited of one value or exploded, a list of objects in a query (send it in the body). The query is read as it was sent, so a name repeated keeps every value.
+A field is an object when its type is a class of yours and no method of `#[A\FromData]` reads it from one value, or an array in the deepObject style; a list when it is an array; one value otherwise. Each part takes the styles OpenAPI gives it — a path simple, label or matrix; a query form, spaceDelimited, pipeDelimited or deepObject; a header simple; a cookie form or cookie, a list or an object in one value (`explode` is false for a cookie, and a cookie list exploded is refused) — and a style that cannot write its field is a `LogicException` when the class is first read or written: deepObject of one value, spaceDelimited or pipeDelimited of one value or exploded, a list of objects in a query (send it in the body). The query is read as it was sent, so a name repeated keeps every value.
 
 ## Problems
 
