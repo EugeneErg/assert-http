@@ -32,6 +32,7 @@ use EugeneErg\AssertHttp\Attributes\Path;
 use EugeneErg\AssertHttp\Attributes\Query;
 use EugeneErg\AssertHttp\Attributes\Resolved;
 use EugeneErg\AssertHttp\Fields;
+use EugeneErg\AssertHttp\Typing;
 use EugeneErg\AssertHttp\Files;
 use EugeneErg\AssertHttp\Formats\Json;
 use EugeneErg\AssertHttp\Parameters;
@@ -45,6 +46,7 @@ use EugeneErg\AssertHttp\Writing;
 #[CoversClass(Output::class)]
 #[CoversClass(Writing::class)]
 #[UsesClass(Fields::class)]
+#[UsesClass(Typing::class)]
 #[UsesClass(Files::class)]
 #[UsesClass(Input::class)]
 #[UsesClass(Parameters::class)]

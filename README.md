@@ -46,6 +46,8 @@ PHPStan knows these classes: with [phpstan/extension-installer](https://github.c
 
 The path, the query, the headers, the cookies and a form are text. A field makes its string what it is: `"5"` an int, `"1.5"` a float, `"true"` and `"1"` true, `"false"` and `"0"` false, `""` null where null is taken, a value of a backed enum its int. A field that takes a string keeps it: `"007"` stays `"007"`. The elements of a list are made the type its `#[A\Each(new A\Type('int'))]` or `#[A\Each(Line::class)]` names; the fields of a class, their own types. A class a method with `#[A\FromData]` makes of one value is that value in a parameter, of the type the method takes: `?price=5+EUR`. JSON tells its types itself and is taken as it is.
 
+Where a field may be of several classes, `Courier|Pickup`, its strings are made the types of the class with the least wrong for them; of equal ones, of the first.
+
 A string that is not of the type stays a string, so the rules tell about it: `path.customer must be of type int, string given`.
 
 ## Where a value was

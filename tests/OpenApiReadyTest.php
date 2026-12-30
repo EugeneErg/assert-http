@@ -31,6 +31,7 @@ use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Fields;
+use EugeneErg\AssertHttp\Typing;
 use EugeneErg\AssertHttp\Files;
 use EugeneErg\AssertHttp\Formats\Form;
 use EugeneErg\AssertHttp\Formats\Json;
@@ -60,6 +61,7 @@ use EugeneErg\AssertHttp\Attributes\OmitNulls;
 #[CoversClass(Cookie::class)]
 #[CoversClass(Decoders::class)]
 #[CoversClass(Fields::class)]
+#[UsesClass(Typing::class)]
 #[CoversClass(Files::class)]
 #[CoversClass(Output::class)]
 #[UsesClass(Input::class)]

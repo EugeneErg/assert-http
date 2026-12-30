@@ -164,7 +164,7 @@ final readonly class Input
 
             $resolved = self::attribute($member, Resolved::class);
             $value = $resolved === null ? $value : (new ($resolved->resolver)())->resolve($value, $this);
-            $data[$key] = $textual ? Fields::typed($value, $member) : $value;
+            $data[$key] = $textual ? (new Typing())->typed($value, $member) : $value;
         }
 
         // the keys of the body no field takes, for the rules to refuse; never one a field reads elsewhere

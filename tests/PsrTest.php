@@ -29,6 +29,7 @@ use EugeneErg\AssertHttp\Attributes\Location;
 use EugeneErg\AssertHttp\Attributes\Path;
 use EugeneErg\AssertHttp\Attributes\Query;
 use EugeneErg\AssertHttp\Fields;
+use EugeneErg\AssertHttp\Typing;
 use EugeneErg\AssertHttp\Files;
 use EugeneErg\AssertHttp\Formats\Form;
 use EugeneErg\AssertHttp\Formats\Json;
@@ -50,6 +51,7 @@ use EugeneErg\AssertHttp\Writing;
 #[UsesClass(Text::class)]
 #[UsesClass(Form::class)]
 #[UsesClass(Fields::class)]
+#[UsesClass(Typing::class)]
 #[UsesClass(Files::class)]
 #[UsesClass(Parameters::class)]
 #[UsesClass(Writing::class)]

@@ -9,6 +9,7 @@ use EugeneErg\Assert\Attributes\FromData;
 use EugeneErg\Assert\ValidationException;
 use EugeneErg\AssertHttp\Attributes\Query;
 use EugeneErg\AssertHttp\Fields;
+use EugeneErg\AssertHttp\Typing;
 use EugeneErg\AssertHttp\Input;
 use EugeneErg\AssertHttp\Parameters;
 use EugeneErg\AssertHttp\Tests\Fixtures\Figure;
@@ -26,6 +27,7 @@ use PHPUnit\Framework\TestCase;
  * @internal
  */
 #[CoversClass(Fields::class)]
+#[CoversClass(Typing::class)]
 #[CoversClass(Parameters::class)]
 #[UsesNamespace('EugeneErg\AssertHttp')]
 final class FromDataTest extends TestCase

@@ -18,7 +18,7 @@
         },
         // a member of a class is declared by it: the parameter of a constructor has its class
         "NullSafePropertyCall": {
-            "ignore": ["EugeneErg\\AssertHttp\\Parameters::shape"]
+            "ignore": ["EugeneErg\\AssertHttp\\Parameters::shape", "EugeneErg\\AssertHttp\\Typing::typed"]
         },
         "CastString": {
             "ignore": ["EugeneErg\\AssertHttp\\Files::part"]
