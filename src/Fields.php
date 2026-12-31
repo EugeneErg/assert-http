@@ -17,8 +17,8 @@ use ReflectionType;
 use ReflectionUnionType;
 
 /**
- * The fields of a class as Assert::hydrate() reads them. of() is for others to name the fields as Input does (the bridge
- * to OpenAPI); the rest is the package's own.
+ * The fields of a class as Assert::hydrate() reads them. of() and names() are for others to read the fields as Input
+ * does: the bridge to OpenAPI and the packages for frameworks. The rest is the package's own.
  */
 final class Fields
 {
@@ -114,8 +114,6 @@ final class Fields
      * @param null|string $self the class "self" is, of the member
      *
      * @return list<string>
-     *
-     * @internal
      */
     public static function names(?ReflectionType $type, ?string $self = null): array
     {
