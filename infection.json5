@@ -20,6 +20,10 @@
         "NullSafePropertyCall": {
             "ignore": ["EugeneErg\\AssertHttp\\Parameters::shape", "EugeneErg\\AssertHttp\\Typing::typed"]
         },
+        // since PHP 8.5 reflection tells the class itself, not "self": nothing comes here there
+        "Coalesce": {
+            "ignore": ["EugeneErg\\AssertHttp\\Fields::names"]
+        },
         "CastString": {
             "ignore": ["EugeneErg\\AssertHttp\\Files::part"]
         }
