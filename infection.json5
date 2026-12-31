@@ -18,7 +18,11 @@
         },
         // a member of a class is declared by it: the parameter of a constructor has its class
         "NullSafePropertyCall": {
-            "ignore": ["EugeneErg\\AssertHttp\\Parameters::shape"]
+            "ignore": ["EugeneErg\\AssertHttp\\Parameters::shape", "EugeneErg\\AssertHttp\\Typing::typed"]
+        },
+        // since PHP 8.5 reflection tells the class itself, not "self": nothing comes here there
+        "Coalesce": {
+            "ignore": ["EugeneErg\\AssertHttp\\Fields::names"]
         },
         "CastString": {
             "ignore": ["EugeneErg\\AssertHttp\\Files::part"]

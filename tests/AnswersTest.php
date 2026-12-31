@@ -33,6 +33,7 @@ use ReflectionMethod;
 use RuntimeException;
 use Stringable;
 use EugeneErg\AssertHttp\Fields;
+use EugeneErg\AssertHttp\Typing;
 use EugeneErg\AssertHttp\Imports;
 
 /**
@@ -46,6 +47,7 @@ use EugeneErg\AssertHttp\Imports;
 #[UsesClass(Responds::class)]
 #[UsesClass(Problem::class)]
 #[UsesClass(Fields::class)]
+#[UsesClass(Typing::class)]
 final class AnswersTest extends TestCase
 {
     /**

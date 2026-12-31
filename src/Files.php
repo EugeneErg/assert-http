@@ -14,12 +14,14 @@ use SplFileInfo;
 use finfo;
 
 /**
- * A file to send: an SplFileInfo or an uploaded file of PSR-7.
- *
- * @internal
+ * A file to send: an SplFileInfo or an uploaded file of PSR-7. taken() is for others to tell how a request is sent, as
+ * the packages for frameworks do; the rest is the package's own.
  */
 final class Files
 {
+    /**
+     * @internal
+     */
     public static function is(mixed $value): bool
     {
         // instanceof of an interface that is not installed is false, not an error
@@ -30,10 +32,18 @@ final class Files
      * Whether a class takes a file anywhere in its fields, in a class it holds or a list of them: its body is then
      * multipart/form-data.
      *
+     * @param class-string $class
+     */
+    public static function taken(string $class): bool
+    {
+        return self::holds($class, []);
+    }
+
+    /**
      * @param class-string       $class
      * @param list<class-string> $seen  the classes on the way to it, for a class that holds itself
      */
-    public static function taken(string $class, array $seen = []): bool
+    private static function holds(string $class, array $seen): bool
     {
         foreach (Fields::of($class) as [, $member]) {
             foreach ([...Fields::names($member->getType()), ...self::each($member)] as $name) {
@@ -41,7 +51,7 @@ final class Files
                     return true;
                 }
 
-                if (Fields::buildable($name) && !\in_array($name, [$class, ...$seen], true) && self::taken($name, [$class, ...$seen])) {
+                if (Fields::buildable($name) && !\in_array($name, [$class, ...$seen], true) && self::holds($name, [$class, ...$seen])) {
                     return true;
                 }
             }
@@ -72,6 +82,8 @@ final class Files
 
     /**
      * Whether a file is anywhere in the data.
+     *
+     * @internal
      */
     public static function within(mixed $data): bool
     {
@@ -94,6 +106,8 @@ final class Files
      * @return array{string, string, string}
      *
      * @throws LogicException an uploaded file moved already
+     *
+     * @internal
      */
     public static function part(SplFileInfo|UploadedFileInterface $file): array
     {

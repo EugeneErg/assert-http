@@ -35,6 +35,7 @@ use EugeneErg\AssertHttp\Attributes\Query;
 use EugeneErg\AssertHttp\Attributes\Resolved;
 use EugeneErg\AssertHttp\Formats\Json;
 use EugeneErg\AssertHttp\Fields;
+use EugeneErg\AssertHttp\Typing;
 use EugeneErg\AssertHttp\Parameters;
 use EugeneErg\AssertHttp\Places;
 use EugeneErg\AssertHttp\Resolvers\Attachments;
@@ -48,6 +49,7 @@ use EugeneErg\AssertHttp\Problems\Problem;
 #[UsesClass(Problem::class)]
 #[UsesClass(Error::class)]
 #[CoversClass(Fields::class)]
+#[CoversClass(Typing::class)]
 #[CoversClass(Places::class)]
 #[CoversClass(Decoded::class)]
 #[CoversClass(Resolved::class)]
